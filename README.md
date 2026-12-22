@@ -1,36 +1,75 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# CashBack Web
 
-## Getting Started
+Web hoàn tiền (cashback) cho đơn mua trên sàn thương mại điện tử. Người dùng dán link sản phẩm, hệ thống tạo link affiliate gắn mã người dùng, ghi nhận đơn hàng và cộng tiền hoàn vào ví để rút về ngân hàng.
 
-First, run the development server:
+Đây là dự án cá nhân để học thiết kế hệ thống. **Trạng thái: đang phát triển, chưa có tính năng nào hoàn chỉnh.**
+
+## Mục tiêu
+
+- Xây một hệ thống có luồng tiền đầy đủ: link, đơn hàng, ví, rút tiền.
+- Áp dụng các khái niệm: sổ cái chỉ-thêm (ledger), máy trạng thái, idempotency, adapter cho nhà cung cấp affiliate.
+- Chạy cho người dùng thật sau khi đối soát ổn định.
+
+## Công nghệ
+
+- Next.js, TypeScript, Tailwind CSS
+- PostgreSQL (dự kiến), Prisma (dự kiến)
+- VietQR để tạo mã QR chuyển khoản (dự kiến)
+
+## Chạy trên máy
+
+Yêu cầu: Node.js 20 trở lên.
 
 ```bash
+git clone <địa-chỉ-repo>
+cd cashback-web
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Mở http://localhost:3000.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Các lệnh khác:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build   # build bản production
+npm run lint    # kiểm tra mã nguồn
+```
 
-## Learn More
+## Trang dự kiến
 
-To learn more about Next.js, take a look at the following resources:
+| Trang | Nội dung |
+|---|---|
+| Trang chủ | Ô dán link, số dư, đơn gần đây |
+| Hướng dẫn | Cách sử dụng |
+| Quy định | Thời gian chờ, điều kiện hoàn tiền, mức rút tối thiểu |
+| Đơn hàng | Danh sách đơn và trạng thái |
+| Lịch sử thu chi | Mọi lần tiền vào và tiền ra |
+| Rút tiền | Gửi yêu cầu rút, kèm mã QR |
+| Admin | Duyệt yêu cầu rút, nhập đơn mẫu |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Thiết kế
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+Các quyết định chính (sẽ viết chi tiết khi triển khai):
 
-## Deploy on Vercel
+1. **Sổ cái chỉ-thêm.** Số dư bằng tổng các dòng trong bảng giao dịch ví. Không sửa hoặc xóa dòng đã ghi.
+2. **Máy trạng thái.** Đơn hàng và yêu cầu rút tiền chuyển trạng thái theo quy tắc đặt tại một nơi trong code.
+3. **Idempotency.** Nhập cùng một đơn nhiều lần không cộng tiền nhiều lần.
+4. **Adapter.** Giao diện `AffiliateProvider` với hai việc: tạo link và lấy đơn hàng. Bản đầu dùng `MockProvider`, về sau thêm nhà cung cấp thật mà không sửa phần còn lại.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Lộ trình
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- [x] Giai đoạn 0: khung dự án Next.js, repo Git
+- [ ] Giai đoạn 1: giao diện và các trang tĩnh
+- [ ] Giai đoạn 2: cơ sở dữ liệu và đăng nhập
+- [ ] Giai đoạn 3: link, đơn hàng, MockProvider
+- [ ] Giai đoạn 4: ví và lịch sử thu chi
+- [ ] Giai đoạn 5: rút tiền và mã QR
+- [ ] Giai đoạn 6: kiểm thử và CI
+- [ ] Giai đoạn 7: nối nhà cung cấp affiliate thật
+- [ ] Giai đoạn 8: chống gian lận, giám sát, sao lưu
+- [ ] Giai đoạn 9-11: pháp lý, beta kín, mở công khai
+
+## Lưu ý
+
+Không đưa mật khẩu hoặc khóa API vào code. Dùng file `.env` (đã nằm trong `.gitignore`).
