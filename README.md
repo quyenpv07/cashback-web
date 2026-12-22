@@ -60,7 +60,7 @@ Các quyết định chính (sẽ viết chi tiết khi triển khai):
 ## Lộ trình
 
 - [x] Giai đoạn 0: khung dự án Next.js, repo Git
-- [ ] Giai đoạn 1: giao diện và các trang tĩnh
+- [x] Giai đoạn 1: giao diện và các trang tĩnh
 - [ ] Giai đoạn 2: cơ sở dữ liệu và đăng nhập
 - [ ] Giai đoạn 3: link, đơn hàng, MockProvider
 - [ ] Giai đoạn 4: ví và lịch sử thu chi
