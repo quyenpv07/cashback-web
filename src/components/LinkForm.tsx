@@ -1,76 +1,118 @@
 "use client";
 
-import { useState } from "react";
+import Link from "next/link";
+import { useActionState, useState } from "react";
+import { createLinkAction, type CreateLinkState } from "@/app/link-actions";
+import { parseProductUrl, PLATFORM_LABELS } from "@/lib/platform";
 
-const supportedDomains = ["shopee.vn", "lazada.vn", "tiktok.com"];
-
-type Result =
-  | { kind: "idle" }
-  | { kind: "error"; message: string }
-  | { kind: "ok"; url: string };
+const initialState: CreateLinkState = {};
 
 export function LinkForm() {
   const [url, setUrl] = useState("");
-  const [result, setResult] = useState<Result>({ kind: "idle" });
+  const [clientError, setClientError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [state, formAction, pending] = useActionState(
+    createLinkAction,
+    initialState,
+  );
 
   function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const trimmed = url.trim();
+    const parsed = parseProductUrl(url);
+    if (!parsed.ok) {
+      event.preventDefault();
+      setClientError(parsed.message);
+      return;
+    }
+    setClientError(null);
+    setCopied(false);
+  }
 
-    let parsed: URL;
+  async function handleCopy() {
+    if (!state.link) return;
     try {
-      parsed = new URL(trimmed);
+      await navigator.clipboard.writeText(state.link.affiliateUrl);
+      setCopied(true);
     } catch {
-      setResult({ kind: "error", message: "Link không hợp lệ." });
-      return;
+      setCopied(false);
     }
-
-    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
-      setResult({ kind: "error", message: "Link phải bắt đầu bằng http hoặc https." });
-      return;
-    }
-
-    const host = parsed.hostname.replace(/^www\./, "");
-    const supported = supportedDomains.some(
-      (domain) => host === domain || host.endsWith(`.${domain}`),
-    );
-    if (!supported) {
-      setResult({
-        kind: "error",
-        message: "Hiện chỉ hỗ trợ link Shopee, Lazada và TikTok Shop.",
-      });
-      return;
-    }
-
-    setResult({ kind: "ok", url: trimmed });
   }
 
   return (
     <div className="space-y-3">
-      <form onSubmit={handleSubmit} className="flex flex-col gap-2 sm:flex-row">
+      <form
+        action={formAction}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-2 sm:flex-row"
+      >
         <input
           type="text"
+          name="url"
           value={url}
-          onChange={(event) => setUrl(event.target.value)}
+          onChange={(event) => {
+            setUrl(event.target.value);
+            if (clientError) setClientError(null);
+          }}
           placeholder="Dán link sản phẩm Shopee, Lazada hoặc TikTok Shop"
           aria-label="Link sản phẩm"
           className="flex-1 rounded-lg border border-stone-300 bg-white px-4 py-3 text-base outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
         />
         <button
           type="submit"
-          className="rounded-lg bg-orange-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-orange-700"
+          disabled={pending}
+          className="rounded-lg bg-orange-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-orange-700 disabled:opacity-60"
         >
-          Tạo link hoàn tiền
+          {pending ? "Đang tạo..." : "Tạo link hoàn tiền"}
         </button>
       </form>
 
-      {result.kind === "error" && (
-        <p className="text-sm text-red-600">{result.message}</p>
-      )}
-      {result.kind === "ok" && (
-        <p className="rounded-lg bg-amber-50 px-4 py-3 text-sm text-amber-800">
-          Đã nhận link. Chức năng tạo link hoàn tiền sẽ hoạt động ở Giai đoạn 3.
+      {clientError && <p className="text-sm text-red-600">{clientError}</p>}
+
+      {!clientError && state.error && (
+        <p className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+          {state.error}
+          {state.needsLogin && (
+            <>
+              {" "}
+              <Link href="/dang-nhap" className="font-semibold underline">
+                Đăng nhập
+              </Link>
+            </>
+          )}
         </p>
+      )}
+
+      {!clientError && state.link && (
+        <div className="space-y-3 rounded-lg bg-green-50 px-4 py-4 text-sm text-green-900">
+          <p className="font-semibold">
+            Link hoàn tiền {PLATFORM_LABELS[state.link.platform]} đã tạo
+          </p>
+          <p className="break-all rounded-md border border-green-200 bg-white px-3 py-2 font-mono text-xs text-stone-700">
+            {state.link.affiliateUrl}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={state.link.affiliateUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-md bg-orange-600 px-3 py-1.5 font-semibold text-white hover:bg-orange-700"
+            >
+              Mua ngay
+            </a>
+            <button
+              type="button"
+              onClick={handleCopy}
+              className="rounded-md border border-stone-300 bg-white px-3 py-1.5 font-medium text-stone-700 hover:bg-stone-100"
+            >
+              {copied ? "Đã sao chép" : "Sao chép link"}
+            </button>
+            <Link
+              href="/don-hang"
+              className="text-stone-600 underline hover:text-stone-900"
+            >
+              Xem đơn hàng
+            </Link>
+          </div>
+        </div>
       )}
     </div>
   );

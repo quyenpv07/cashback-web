@@ -1,6 +1,9 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { LinkForm } from "@/components/LinkForm";
+import { OrderStatusBadge } from "@/components/OrderStatusBadge";
+import { formatVnd } from "@/lib/format";
+import { getDb } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 
 export default function HomePage() {
@@ -36,10 +39,9 @@ export default function HomePage() {
         </div>
         <div className="rounded-xl border border-stone-200 bg-white p-5">
           <p className="text-sm text-stone-500">Đơn gần đây</p>
-          <p className="mt-1 text-2xl font-bold">—</p>
-          <p className="mt-1 text-xs text-stone-400">
-            Chưa có dữ liệu. Sẽ có ở Giai đoạn 3.
-          </p>
+          <Suspense fallback={<p className="mt-1 text-2xl font-bold">—</p>}>
+            <RecentOrders />
+          </Suspense>
         </div>
       </section>
     </div>
@@ -59,5 +61,67 @@ async function Greeting() {
     <h1 className="text-3xl font-bold tracking-tight">
       Chào {user.name}, hôm nay mua gì?
     </h1>
+  );
+}
+
+async function RecentOrders() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return (
+      <p className="mt-1 text-sm text-stone-500">
+        <Link href="/dang-nhap" className="text-orange-600 hover:underline">
+          Đăng nhập
+        </Link>{" "}
+        để xem đơn hàng.
+      </p>
+    );
+  }
+
+  const db = getDb();
+  const [total, orders] = await Promise.all([
+    db.order.count({ where: { userId: user.id } }),
+    db.order.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      take: 3,
+    }),
+  ]);
+
+  if (total === 0) {
+    return (
+      <p className="mt-1 text-sm text-stone-500">
+        Chưa có đơn hàng nào.{" "}
+        <Link href="/don-hang" className="text-orange-600 hover:underline">
+          Đồng bộ đơn
+        </Link>
+      </p>
+    );
+  }
+
+  return (
+    <div className="mt-2 space-y-2">
+      <p className="text-sm text-stone-500">
+        {total} đơn · 3 đơn mới nhất
+      </p>
+      <ul className="space-y-2">
+        {orders.map((order) => (
+          <li
+            key={order.id}
+            className="flex items-center justify-between gap-2 text-sm"
+          >
+            <span className="font-medium text-orange-600">
+              +{formatVnd(order.cashbackAmount)}
+            </span>
+            <OrderStatusBadge status={order.status} />
+          </li>
+        ))}
+      </ul>
+      <Link
+        href="/don-hang"
+        className="inline-block text-sm text-orange-600 hover:underline"
+      >
+        Xem tất cả đơn
+      </Link>
+    </div>
   );
 }
