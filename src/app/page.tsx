@@ -5,6 +5,7 @@ import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { formatVnd } from "@/lib/format";
 import { getDb } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
+import { getWalletBalance } from "@/lib/wallet";
 
 export default function HomePage() {
   return (
@@ -32,10 +33,9 @@ export default function HomePage() {
       <section className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border border-stone-200 bg-white p-5">
           <p className="text-sm text-stone-500">Số dư khả dụng</p>
-          <p className="mt-1 text-2xl font-bold">—</p>
-          <p className="mt-1 text-xs text-stone-400">
-            Số dư sẽ có ở Giai đoạn 4.
-          </p>
+          <Suspense fallback={<p className="mt-1 text-2xl font-bold">—</p>}>
+            <WalletBalance />
+          </Suspense>
         </div>
         <div className="rounded-xl border border-stone-200 bg-white p-5">
           <p className="text-sm text-stone-500">Đơn gần đây</p>
@@ -61,6 +61,34 @@ async function Greeting() {
     <h1 className="text-3xl font-bold tracking-tight">
       Chào {user.name}, hôm nay mua gì?
     </h1>
+  );
+}
+
+async function WalletBalance() {
+  const user = await getCurrentUser();
+  if (!user) {
+    return (
+      <p className="mt-1 text-sm text-stone-500">
+        <Link href="/dang-nhap" className="text-orange-600 hover:underline">
+          Đăng nhập
+        </Link>{" "}
+        để xem số dư.
+      </p>
+    );
+  }
+
+  const balance = await getWalletBalance(user.id);
+
+  return (
+    <>
+      <p className="mt-1 text-2xl font-bold">{formatVnd(balance)}</p>
+      <Link
+        href="/thu-chi"
+        className="mt-1 inline-block text-xs text-orange-600 hover:underline"
+      >
+        Xem lịch sử thu chi
+      </Link>
+    </>
   );
 }
 

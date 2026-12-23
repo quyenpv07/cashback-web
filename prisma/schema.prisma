@@ -116,6 +116,8 @@ model WalletTransaction {
   withdrawal Withdrawal? @relation(fields: [withdrawalId], references: [id], onDelete: SetNull)
 
   @@index([userId, createdAt])
+  // Mỗi đơn chỉ được ghi một dòng hoàn tiền và một dòng đảo hoàn tiền.
+  @@unique([orderId, type])
 }
 
 model Withdrawal {

@@ -31,7 +31,8 @@ export function SyncOrdersButton() {
       {state.imported !== undefined && (
         <p className="text-sm text-stone-600">
           Đã thêm {state.imported} đơn mới
-          {state.skipped ? `, bỏ qua ${state.skipped} đơn đã có` : ""}.
+          {state.updated ? `, cập nhật ${state.updated} đơn` : ""}
+          {state.skipped ? `, bỏ qua ${state.skipped} đơn không đổi` : ""}.
         </p>
       )}
     </div>
