@@ -64,7 +64,7 @@ Các quyết định chính (sẽ viết chi tiết khi triển khai):
 - [x] Giai đoạn 2: cơ sở dữ liệu và đăng nhập
 - [x] Giai đoạn 3: link, đơn hàng, MockProvider
 - [x] Giai đoạn 4: ví và lịch sử thu chi
-- [ ] Giai đoạn 5: rút tiền và mã QR
+- [x] Giai đoạn 5: rút tiền và mã QR
 - [ ] Giai đoạn 6: kiểm thử và CI
 - [ ] Giai đoạn 7: nối nhà cung cấp affiliate thật
 - [ ] Giai đoạn 8: chống gian lận, giám sát, sao lưu

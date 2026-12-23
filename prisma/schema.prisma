@@ -118,6 +118,8 @@ model WalletTransaction {
   @@index([userId, createdAt])
   // Mỗi đơn chỉ được ghi một dòng hoàn tiền và một dòng đảo hoàn tiền.
   @@unique([orderId, type])
+  // Mỗi lệnh rút chỉ có một dòng giữ tiền và một dòng hoàn tiền nếu bị từ chối.
+  @@unique([withdrawalId, type])
 }
 
 model Withdrawal {

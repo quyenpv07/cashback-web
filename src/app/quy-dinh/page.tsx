@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { formatVnd } from "@/lib/format";
+import { MIN_WITHDRAWAL_AMOUNT } from "@/lib/withdrawal";
 
 export const metadata: Metadata = {
   title: "Quy định",
@@ -19,7 +21,7 @@ const rules = [
   },
   {
     title: "Rút tiền",
-    body: "Mức rút tối thiểu và thời gian xử lý sẽ được quy định khi mở rút tiền. Yêu cầu rút được duyệt thủ công trước khi chuyển khoản.",
+    body: `Mức rút tối thiểu là ${formatVnd(MIN_WITHDRAWAL_AMOUNT)}. Tiền được giữ ngay khi bạn gửi yêu cầu và hoàn lại vào ví nếu yêu cầu bị từ chối. Yêu cầu rút được duyệt thủ công trước khi chuyển khoản.`,
   },
   {
     title: "Chống gian lận",
