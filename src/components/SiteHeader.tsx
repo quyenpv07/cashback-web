@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 const links = [
   { href: "/", label: "Trang chủ" },
@@ -12,7 +13,7 @@ const links = [
   { href: "/quy-dinh", label: "Quy định" },
 ];
 
-export function SiteHeader() {
+export function SiteHeader({ children }: { children?: ReactNode }) {
   const pathname = usePathname();
 
   return (
@@ -40,6 +41,7 @@ export function SiteHeader() {
             </Link>
           );
         })}
+        {children}
       </nav>
     </header>
   );

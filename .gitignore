@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# cho phép commit file mẫu biến môi trường
+!.env.example
+
+# Prisma client sinh tự động
+/src/generated/prisma
