@@ -28,6 +28,14 @@ export async function UserNav() {
 
   return (
     <div className="ml-auto flex items-center gap-3 text-sm">
+      {user.role === "ADMIN" && (
+        <Link
+          href="/admin"
+          className="rounded-md px-3 py-1.5 font-medium text-orange-700 hover:bg-orange-50"
+        >
+          Admin
+        </Link>
+      )}
       <span className="font-medium text-stone-700">{user.name}</span>
       <form action={logoutAction}>
         <button

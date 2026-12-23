@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, randomBytes } from "node:crypto";
 import { cache } from "react";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getDb } from "./prisma";
 
 const COOKIE_NAME = "session";
@@ -41,7 +41,7 @@ export const getCurrentUser = cache(async () => {
   const session = await db.session.findUnique({
     where: { tokenHash: hashToken(token) },
     include: {
-      user: { select: { id: true, email: true, name: true } },
+      user: { select: { id: true, email: true, name: true, role: true } },
     },
   });
   if (!session) return null;
@@ -69,6 +69,16 @@ export async function requireUser() {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/dang-nhap");
+  }
+  return user;
+}
+
+// Dùng ở trang và action của admin. Chưa đăng nhập thì chuyển sang đăng nhập,
+// đã đăng nhập nhưng không phải admin thì trả 404 để không lộ trang admin tồn tại.
+export async function requireAdmin() {
+  const user = await requireUser();
+  if (user.role !== "ADMIN") {
+    notFound();
   }
   return user;
 }

@@ -32,9 +32,32 @@ Mở http://localhost:3000.
 Các lệnh khác:
 
 ```bash
-npm run build   # build bản production
+npm run build   # sinh Prisma client rồi build bản production
 npm run lint    # kiểm tra mã nguồn
+npm test        # chạy kiểm thử (vitest, không cần database)
 ```
+
+Prisma client được sinh vào `src/generated/prisma` (không commit). Lệnh `npm install` tự sinh nó
+qua `postinstall`, và `npm run build` sinh lại trước khi build, nên Vercel hay hosting khác chỉ cần
+chạy `npm run build`. Cần đặt `DATABASE_URL` khi chạy ứng dụng và khi chạy migration.
+
+## Admin
+
+Trang `/admin` dành cho tài khoản có vai trò `ADMIN`; người khác truy cập sẽ nhận 404. Cấp quyền bằng SQL:
+
+```sql
+UPDATE "User" SET "role" = 'ADMIN' WHERE "email" = 'admin@example.com';
+```
+
+Admin có thể:
+
+- **Duyệt yêu cầu rút tiền:** xem mã VietQR và nội dung chuyển khoản, bấm "Đã chuyển khoản" hoặc
+  "Từ chối" (từ chối sẽ hoàn lại tiền đã giữ vào ví).
+- **Duyệt đơn hàng:** duyệt (cộng tiền hoàn vào ví), đánh dấu đã chi trả, hoặc từ chối
+  (đảo tiền hoàn nếu đã cộng).
+
+Quyền được kiểm tra ở server cho mọi thao tác, và mỗi thao tác chạy trong transaction Serializable
+qua máy trạng thái, nên hai admin bấm cùng lúc không ghi sổ cái hai lần.
 
 ## Trang dự kiến
 
@@ -46,7 +69,7 @@ npm run lint    # kiểm tra mã nguồn
 | Đơn hàng | Danh sách đơn và trạng thái |
 | Lịch sử thu chi | Mọi lần tiền vào và tiền ra |
 | Rút tiền | Gửi yêu cầu rút, kèm mã QR |
-| Admin | Duyệt yêu cầu rút, nhập đơn mẫu |
+| Admin | Duyệt yêu cầu rút, duyệt đơn hàng |
 
 ## Thiết kế
 
@@ -65,7 +88,7 @@ Các quyết định chính (sẽ viết chi tiết khi triển khai):
 - [x] Giai đoạn 3: link, đơn hàng, MockProvider
 - [x] Giai đoạn 4: ví và lịch sử thu chi
 - [x] Giai đoạn 5: rút tiền và mã QR
-- [ ] Giai đoạn 6: kiểm thử và CI
+- [x] Giai đoạn 6: trang Admin (duyệt đơn, duyệt rút tiền), kiểm thử và CI
 - [ ] Giai đoạn 7: nối nhà cung cấp affiliate thật
 - [ ] Giai đoạn 8: chống gian lận, giám sát, sao lưu
 - [ ] Giai đoạn 9-11: pháp lý, beta kín, mở công khai
