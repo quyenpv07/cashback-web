@@ -15,6 +15,11 @@ enum Role {
   ADMIN
 }
 
+enum FraudAlertStatus {
+  OPEN
+  RESOLVED
+}
+
 enum Platform {
   SHOPEE
   LAZADA
@@ -55,6 +60,8 @@ model User {
   orders             Order[]
   walletTransactions WalletTransaction[]
   withdrawals        Withdrawal[]
+  fraudAlerts        FraudAlert[]
+  auditLogs          AuditLog[]          @relation("AuditLogActor")
 }
 
 // Phiên đăng nhập. Chỉ lưu hash của token, không lưu token gốc.
@@ -143,4 +150,40 @@ model Withdrawal {
   walletTransactions WalletTransaction[]
 
   @@index([userId])
+}
+
+// Cảnh báo gian lận cho admin xem xét. Hệ thống tự tạo khi quy tắc chống gian lận
+// phát hiện dấu hiệu bất thường (ví dụ dùng chung tài khoản ngân hàng với người khác).
+model FraudAlert {
+  id         String            @id @default(cuid())
+  userId     String
+  kind       String
+  message    String
+  metadata   Json?
+  status     FraudAlertStatus  @default(OPEN)
+  createdAt  DateTime          @default(now())
+  resolvedAt DateTime?
+  resolvedBy String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt])
+  @@index([userId])
+}
+
+// Nhật ký chỉ-thêm ghi lại các thao tác quan trọng (admin duyệt/từ chối, đồng bộ đơn)
+// để giám sát và đối chiếu khi có khiếu nại.
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String?
+  targetId   String?
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  actor User? @relation("AuditLogActor", fields: [actorId], references: [id], onDelete: SetNull)
+
+  @@index([createdAt])
+  @@index([actorId])
 }

@@ -3,11 +3,18 @@ import Image from "next/image";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { WithdrawalStatusBadge } from "@/components/WithdrawalStatusBadge";
 import { findBank } from "@/lib/banks";
+import { auditActionLabel } from "@/lib/audit";
 import { formatDateTime, formatVnd } from "@/lib/format";
+import { fraudAlertKindLabel } from "@/lib/fraud-rules";
+import { checkLedger } from "@/lib/ledger-check";
 import { getDb } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { buildVietQrUrl, withdrawalTransferContent } from "@/lib/withdrawal";
-import { reviewOrderAction, reviewWithdrawalAction } from "../admin-actions";
+import {
+  resolveFraudAlertAction,
+  reviewOrderAction,
+  reviewWithdrawalAction,
+} from "../admin-actions";
 
 export const metadata: Metadata = {
   title: "Admin",
@@ -51,27 +58,113 @@ export default async function AdminPage() {
   await requireAdmin();
   const db = getDb();
 
-  const [withdrawals, orders] = await Promise.all([
-    db.withdrawal.findMany({
-      where: { status: "PENDING" },
-      orderBy: { createdAt: "asc" },
-      include: { user: { select: { name: true, email: true } } },
-    }),
-    db.order.findMany({
-      where: { status: { in: ["PENDING", "APPROVED"] } },
-      orderBy: { createdAt: "asc" },
-      include: { user: { select: { name: true, email: true } } },
-    }),
-  ]);
+  const [withdrawals, orders, fraudAlerts, auditLogs, ledgerAnomalies] =
+    await Promise.all([
+      db.withdrawal.findMany({
+        where: { status: "PENDING" },
+        orderBy: { createdAt: "asc" },
+        include: { user: { select: { name: true, email: true } } },
+      }),
+      db.order.findMany({
+        where: { status: { in: ["PENDING", "APPROVED"] } },
+        orderBy: { createdAt: "asc" },
+        include: { user: { select: { name: true, email: true } } },
+      }),
+      db.fraudAlert.findMany({
+        where: { status: "OPEN" },
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        include: { user: { select: { name: true, email: true } } },
+      }),
+      db.auditLog.findMany({
+        orderBy: { createdAt: "desc" },
+        take: 30,
+        include: { actor: { select: { name: true, email: true } } },
+      }),
+      checkLedger(db),
+    ]);
 
   return (
     <div className="space-y-8">
       <div>
         <h1 className="text-2xl font-bold">Admin</h1>
         <p className="mt-1 text-stone-600">
-          Duyệt yêu cầu rút tiền và đơn hàng đang chờ xử lý.
+          Duyệt yêu cầu rút tiền, đơn hàng, xem cảnh báo gian lận và tình trạng sổ cái.
         </p>
       </div>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">
+          Cảnh báo gian lận chưa xử lý ({fraudAlerts.length})
+        </h2>
+
+        {fraudAlerts.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-stone-500">
+            Không có cảnh báo nào.
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {fraudAlerts.map((alert) => (
+              <li
+                key={alert.id}
+                className="rounded-xl border border-amber-200 bg-amber-50 p-5"
+              >
+                <div className="flex flex-wrap items-start justify-between gap-3">
+                  <div className="min-w-0 space-y-1">
+                    <p className="text-sm font-semibold text-amber-900">
+                      {fraudAlertKindLabel(alert.kind)}
+                    </p>
+                    <p className="text-sm text-stone-700">{alert.message}</p>
+                    <p className="break-all text-xs text-stone-500">
+                      {alert.user.name} ({alert.user.email}) ·{" "}
+                      {formatDateTime(alert.createdAt)}
+                    </p>
+                  </div>
+                  <form action={resolveFraudAlertAction}>
+                    <input type="hidden" name="id" value={alert.id} />
+                    <button
+                      type="submit"
+                      className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-semibold text-stone-700 transition-colors hover:bg-stone-50"
+                    >
+                      Đánh dấu đã xử lý
+                    </button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Sức khỏe sổ cái</h2>
+        {ledgerAnomalies.length === 0 ? (
+          <div className="rounded-xl border border-green-200 bg-green-50 p-5 text-sm text-green-800">
+            Sổ cái nhất quán: mọi đơn và lệnh rút đều có dòng giao dịch tương ứng,
+            không có số dư âm.
+          </div>
+        ) : (
+          <div className="rounded-xl border border-red-200 bg-red-50 p-5">
+            <p className="text-sm font-semibold text-red-800">
+              Phát hiện {ledgerAnomalies.length} điểm bất thường cần kiểm tra:
+            </p>
+            <ul className="mt-2 list-disc space-y-1 pl-5 text-sm text-red-700">
+              {ledgerAnomalies.slice(0, 20).map((anomaly, index) => (
+                <li key={`${anomaly.code}-${anomaly.refId ?? index}`}>
+                  <span className="font-mono text-xs">{anomaly.code}</span>{" "}
+                  {anomaly.message}
+                  {anomaly.refId ? (
+                    <>
+                      {" "}
+                      <span className="font-mono text-xs">{anomaly.refId}</span>
+                    </>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">
@@ -227,6 +320,41 @@ export default async function AdminPage() {
                     tone="danger"
                   />
                 </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">
+          Nhật ký thao tác gần đây ({auditLogs.length})
+        </h2>
+
+        {auditLogs.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-stone-500">
+            Chưa có thao tác nào được ghi nhận.
+          </div>
+        ) : (
+          <ul className="divide-y divide-stone-100 rounded-xl border border-stone-200 bg-white">
+            {auditLogs.map((entry) => (
+              <li key={entry.id} className="flex flex-wrap justify-between gap-2 px-4 py-3 text-sm">
+                <div className="min-w-0">
+                  <p className="font-medium text-stone-800">
+                    {auditActionLabel(entry.action)}
+                  </p>
+                  <p className="break-all text-xs text-stone-500">
+                    {entry.actor
+                      ? `${entry.actor.name} (${entry.actor.email})`
+                      : "Hệ thống"}
+                    {entry.targetType && entry.targetId
+                      ? ` · ${entry.targetType} ${entry.targetId}`
+                      : ""}
+                  </p>
+                </div>
+                <p className="text-xs text-stone-500">
+                  {formatDateTime(entry.createdAt)}
+                </p>
               </li>
             ))}
           </ul>

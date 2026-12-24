@@ -25,8 +25,14 @@ export type AffiliateOrder = {
   orderedAt: Date;
 };
 
+export type GetOrdersInput = {
+  // Chỉ lấy đơn có thời gian mua trong khoảng này. Nhà cung cấp tự chọn mặc định nếu bỏ trống.
+  since?: Date;
+  until?: Date;
+};
+
 export interface AffiliateProvider {
   readonly name: string;
   createLink(input: CreateLinkInput): Promise<AffiliateLink>;
-  getOrders(): Promise<AffiliateOrder[]>;
+  getOrders(input?: GetOrdersInput): Promise<AffiliateOrder[]>;
 }

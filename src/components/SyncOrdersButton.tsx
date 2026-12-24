@@ -32,7 +32,11 @@ export function SyncOrdersButton() {
         <p className="text-sm text-stone-600">
           Đã thêm {state.imported} đơn mới
           {state.updated ? `, cập nhật ${state.updated} đơn` : ""}
-          {state.skipped ? `, bỏ qua ${state.skipped} đơn không đổi` : ""}.
+          {state.skipped ? `, bỏ qua ${state.skipped} đơn không đổi` : ""}
+          {state.flagged
+            ? `, ${state.flagged} đơn bất thường đã được gắn cờ`
+            : ""}
+          .
         </p>
       )}
     </div>

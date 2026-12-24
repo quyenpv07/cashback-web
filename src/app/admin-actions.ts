@@ -2,17 +2,19 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
+import { recordAudit } from "@/lib/audit";
 import { transitionOrder } from "@/lib/order-state";
 import { getDb } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { transitionWithdrawal } from "@/lib/withdrawal-state";
 
 // Mọi action admin kiểm tra quyền ở server, không tin vào việc nút bị ẩn trên giao diện.
-async function assertAdmin(): Promise<void> {
+async function assertAdmin(): Promise<{ id: string }> {
   const user = await getCurrentUser();
   if (!user || user.role !== "ADMIN") {
     throw new Error("Không có quyền thực hiện thao tác này.");
   }
+  return { id: user.id };
 }
 
 function isSerializationFailure(error: unknown): boolean {
@@ -46,8 +48,14 @@ const orderSchema = z.object({
   to: z.enum(["APPROVED", "REJECTED", "PAID"]),
 });
 
+const ORDER_AUDIT_ACTIONS = {
+  APPROVED: "ORDER_APPROVED",
+  PAID: "ORDER_PAID",
+  REJECTED: "ORDER_REJECTED",
+} as const;
+
 export async function reviewOrderAction(formData: FormData): Promise<void> {
-  await assertAdmin();
+  const admin = await assertAdmin();
   const parsed = orderSchema.safeParse({
     id: formData.get("id"),
     to: formData.get("to"),
@@ -61,7 +69,19 @@ export async function reviewOrderAction(formData: FormData): Promise<void> {
     });
     if (!order) return;
     // Bước không hợp lệ (ví dụ đơn đã xử lý bởi admin khác) sẽ bị máy trạng thái bỏ qua.
-    await transitionOrder(tx, order, parsed.data.to);
+    const changed = await transitionOrder(tx, order, parsed.data.to);
+    if (changed) {
+      await recordAudit(
+        {
+          actorId: admin.id,
+          action: ORDER_AUDIT_ACTIONS[parsed.data.to],
+          targetType: "Order",
+          targetId: order.id,
+          metadata: { userId: order.userId, to: parsed.data.to },
+        },
+        tx,
+      );
+    }
   });
 
   revalidatePath("/admin");
@@ -75,8 +95,13 @@ const withdrawalSchema = z.object({
   to: z.enum(["PAID", "REJECTED"]),
 });
 
+const WITHDRAWAL_AUDIT_ACTIONS = {
+  PAID: "WITHDRAWAL_PAID",
+  REJECTED: "WITHDRAWAL_REJECTED",
+} as const;
+
 export async function reviewWithdrawalAction(formData: FormData): Promise<void> {
-  await assertAdmin();
+  const admin = await assertAdmin();
   const parsed = withdrawalSchema.safeParse({
     id: formData.get("id"),
     to: formData.get("to"),
@@ -89,11 +114,65 @@ export async function reviewWithdrawalAction(formData: FormData): Promise<void> 
       select: { id: true, userId: true, amount: true, status: true },
     });
     if (!withdrawal) return;
-    await transitionWithdrawal(tx, withdrawal, parsed.data.to);
+    const changed = await transitionWithdrawal(tx, withdrawal, parsed.data.to);
+    if (changed) {
+      await recordAudit(
+        {
+          actorId: admin.id,
+          action: WITHDRAWAL_AUDIT_ACTIONS[parsed.data.to],
+          targetType: "Withdrawal",
+          targetId: withdrawal.id,
+          metadata: {
+            userId: withdrawal.userId,
+            amount: withdrawal.amount,
+            to: parsed.data.to,
+          },
+        },
+        tx,
+      );
+    }
   });
 
   revalidatePath("/admin");
   revalidatePath("/rut-tien");
   revalidatePath("/thu-chi");
   revalidatePath("/");
+}
+
+const fraudAlertSchema = z.object({
+  id: z.string().min(1),
+});
+
+export async function resolveFraudAlertAction(formData: FormData): Promise<void> {
+  const admin = await assertAdmin();
+  const parsed = fraudAlertSchema.safeParse({ id: formData.get("id") });
+  if (!parsed.success) return;
+
+  await serializable(async (tx) => {
+    const alert = await tx.fraudAlert.findUnique({
+      where: { id: parsed.data.id },
+      select: { id: true, status: true },
+    });
+    if (!alert || alert.status !== "OPEN") return;
+
+    await tx.fraudAlert.update({
+      where: { id: alert.id },
+      data: {
+        status: "RESOLVED",
+        resolvedAt: new Date(),
+        resolvedBy: admin.id,
+      },
+    });
+    await recordAudit(
+      {
+        actorId: admin.id,
+        action: "FRAUD_ALERT_RESOLVED",
+        targetType: "FraudAlert",
+        targetId: alert.id,
+      },
+      tx,
+    );
+  });
+
+  revalidatePath("/admin");
 }

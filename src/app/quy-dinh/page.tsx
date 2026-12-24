@@ -21,11 +21,11 @@ const rules = [
   },
   {
     title: "Rút tiền",
-    body: `Mức rút tối thiểu là ${formatVnd(MIN_WITHDRAWAL_AMOUNT)}. Tiền được giữ ngay khi bạn gửi yêu cầu và hoàn lại vào ví nếu yêu cầu bị từ chối. Yêu cầu rút được duyệt thủ công trước khi chuyển khoản.`,
+    body: `Mức rút tối thiểu là ${formatVnd(MIN_WITHDRAWAL_AMOUNT)}. Tiền được giữ ngay khi bạn gửi yêu cầu và hoàn lại vào ví nếu yêu cầu bị từ chối. Mỗi lúc chỉ có một yêu cầu chờ duyệt và tối đa 3 yêu cầu trong 24 giờ. Tài khoản mới cần đủ 24 giờ trước khi rút. Yêu cầu rút được duyệt thủ công trước khi chuyển khoản.`,
   },
   {
     title: "Chống gian lận",
-    body: "Mỗi người dùng một tài khoản. Tài khoản có dấu hiệu lạm dụng có thể bị khóa và giữ tiền hoàn.",
+    body: "Mỗi người dùng một tài khoản và một tài khoản ngân hàng chính chủ. Yêu cầu rút tới tài khoản ngân hàng đã dùng cho tài khoản khác sẽ bị chặn và chuyển cho admin xem xét. Tài khoản có dấu hiệu lạm dụng có thể bị khóa và giữ tiền hoàn.",
   },
 ];
 

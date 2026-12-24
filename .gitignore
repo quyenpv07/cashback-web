@@ -45,3 +45,6 @@ next-env.d.ts
 
 # Prisma client sinh tự động
 /src/generated/prisma
+
+# bản sao lưu database (có thể chứa dữ liệu người dùng)
+/backups/

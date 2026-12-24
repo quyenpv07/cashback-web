@@ -4,7 +4,14 @@ import { redirect } from "next/navigation";
 import { getDb } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, destroySession } from "@/lib/session";
+import { createRateLimiter } from "@/lib/rate-limit";
 import { loginSchema, registerSchema, type ActionState } from "@/lib/validation";
+
+// Giới hạn thử đăng nhập theo email để chặn dò mật khẩu.
+const loginRateLimiter = createRateLimiter({
+  limit: 10,
+  windowMs: 15 * 60 * 1000,
+});
 
 export async function registerAction(
   _prevState: ActionState,
@@ -63,6 +70,13 @@ export async function loginAction(
   }
 
   const { email, password } = parsed.data;
+
+  if (!loginRateLimiter.check(email).allowed) {
+    return {
+      error: "Bạn thử đăng nhập quá nhiều lần. Vui lòng thử lại sau ít phút.",
+    };
+  }
+
   const user = await getDb().user.findUnique({ where: { email } });
 
   // Không nói rõ sai email hay sai mật khẩu, để tránh dò email đã đăng ký.
@@ -71,6 +85,7 @@ export async function loginAction(
     return { error: "Email hoặc mật khẩu không đúng." };
   }
 
+  loginRateLimiter.reset(email);
   await createSession(user.id);
   redirect("/");
 }

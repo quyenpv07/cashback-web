@@ -1,5 +1,6 @@
 import "server-only";
 import { createHash } from "node:crypto";
+import { cashbackFromCommission, roundDownToThousand } from "./cashback";
 import type {
   AffiliateLink,
   AffiliateOrder,
@@ -16,7 +17,6 @@ import type {
 
 const MOCK_DOMAIN = "mock-affiliate.example";
 const COMMISSION_RATE = 0.08; // sàn trả 8% giá trị đơn
-const CASHBACK_RATE = 0.7; // người dùng nhận 70% hoa hồng
 
 type MockState = {
   links: Map<string, CreateLinkInput>;
@@ -37,10 +37,6 @@ function getState(): MockState {
   return globalForMock.mockAffiliateState;
 }
 
-function toThousand(amount: number): number {
-  return Math.floor(amount / 1000) * 1000;
-}
-
 // Băm subId để đơn giả có số tiền ổn định giữa các lần gọi.
 function orderAmountFor(subId: string): number {
   const digest = createHash("sha256").update(subId).digest();
@@ -57,8 +53,8 @@ export class MockProvider implements AffiliateProvider {
     state.links.set(input.subId, input);
 
     const orderAmount = orderAmountFor(input.subId);
-    const commissionAmount = toThousand(orderAmount * COMMISSION_RATE);
-    const cashbackAmount = toThousand(commissionAmount * CASHBACK_RATE);
+    const commissionAmount = roundDownToThousand(orderAmount * COMMISSION_RATE);
+    const cashbackAmount = cashbackFromCommission(commissionAmount);
 
     const providerOrderId = `MOCK-${input.subId}`;
     if (!state.orders.has(providerOrderId)) {

@@ -5,7 +5,14 @@ import type { Platform } from "@/generated/prisma/enums";
 import { getAffiliateProvider } from "@/lib/affiliate";
 import { parseProductUrl } from "@/lib/platform";
 import { getDb } from "@/lib/prisma";
+import { createRateLimiter } from "@/lib/rate-limit";
 import { getCurrentUser } from "@/lib/session";
+
+// Giới hạn tạo link để tránh lạm dụng API nhà cung cấp affiliate.
+const linkRateLimiter = createRateLimiter({
+  limit: 20,
+  windowMs: 10 * 60 * 1000,
+});
 
 export type CreateLinkState = {
   error?: string;
@@ -26,6 +33,12 @@ export async function createLinkAction(
     return {
       error: "Vui lòng đăng nhập để tạo link hoàn tiền.",
       needsLogin: true,
+    };
+  }
+
+  if (!linkRateLimiter.check(user.id).allowed) {
+    return {
+      error: "Bạn tạo link quá nhanh. Vui lòng thử lại sau ít phút.",
     };
   }
 

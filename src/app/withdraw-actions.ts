@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { getDb } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { withdrawSchema, type FieldErrors } from "@/lib/validation";
-import { getWalletBalance } from "@/lib/wallet";
+import { requestWithdrawal } from "@/lib/withdrawal-request";
 
 export type WithdrawState = {
   error?: string;
@@ -61,37 +61,14 @@ export async function createWithdrawalAction(
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     try {
       const result = await getDb().$transaction(
-        async (tx) => {
-          const balance = await getWalletBalance(user.id, tx);
-          if (amount > balance) {
-            return {
-              ok: false as const,
-              error: "Số dư khả dụng không đủ cho yêu cầu này.",
-            };
-          }
-
-          const withdrawal = await tx.withdrawal.create({
-            data: { userId: user.id, amount, bankCode, bankAccount, accountName },
-            select: {
-              id: true,
-              amount: true,
-              bankCode: true,
-              bankAccount: true,
-              accountName: true,
-            },
-          });
-
-          await tx.walletTransaction.create({
-            data: {
-              userId: user.id,
-              type: "WITHDRAWAL",
-              amount: -amount,
-              withdrawalId: withdrawal.id,
-            },
-          });
-
-          return { ok: true as const, withdrawal };
-        },
+        async (tx) =>
+          requestWithdrawal(tx, {
+            userId: user.id,
+            amount,
+            bankCode,
+            bankAccount,
+            accountName,
+          }),
         { isolationLevel: "Serializable" },
       );
 
