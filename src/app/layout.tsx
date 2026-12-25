@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
+import Link from "next/link";
 import { Suspense } from "react";
 import "./globals.css";
 import { SiteHeader } from "@/components/SiteHeader";
 import { UserNav } from "@/components/UserNav";
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -39,7 +41,15 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           {children}
         </main>
         <footer className="border-t border-stone-200 px-4 py-6 text-center text-sm text-stone-500">
-          CashBack Web — dự án đang phát triển
+          <p>CashBack Web — dự án đang phát triển</p>
+          <p className="mt-2 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+            <Link href={TERMS_PATH} className="hover:text-stone-700 hover:underline">
+              Điều khoản sử dụng
+            </Link>
+            <Link href={PRIVACY_PATH} className="hover:text-stone-700 hover:underline">
+              Chính sách bảo mật
+            </Link>
+          </p>
         </footer>
       </body>
     </html>

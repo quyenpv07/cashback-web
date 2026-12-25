@@ -1,7 +1,7 @@
 // Quy định rút tiền và cách tạo mã VietQR chuyển khoản.
 // Dùng chung cho trình duyệt (hiển thị) và server (kiểm tra lại).
 
-export const MIN_WITHDRAWAL_AMOUNT = 50_000;
+export const MIN_WITHDRAWAL_AMOUNT = 10_000;
 
 // Nội dung chuyển khoản in trên mã QR. Dùng phần cuối của id lệnh rút để admin đối chiếu.
 export function withdrawalTransferContent(withdrawalId: string): string {

@@ -88,6 +88,7 @@ export async function reviewOrderAction(formData: FormData): Promise<void> {
   revalidatePath("/admin");
   revalidatePath("/don-hang");
   revalidatePath("/thu-chi");
+  revalidatePath("/thong-bao");
   revalidatePath("/");
 }
 
@@ -137,6 +138,7 @@ export async function reviewWithdrawalAction(formData: FormData): Promise<void> 
   revalidatePath("/admin");
   revalidatePath("/rut-tien");
   revalidatePath("/thu-chi");
+  revalidatePath("/thong-bao");
   revalidatePath("/");
 }
 
@@ -203,6 +205,7 @@ export async function adminSyncOrdersAction(): Promise<AdminSyncOrdersState> {
   revalidatePath("/admin");
   revalidatePath("/don-hang");
   revalidatePath("/thu-chi");
+  revalidatePath("/thong-bao");
   revalidatePath("/");
 
   return {

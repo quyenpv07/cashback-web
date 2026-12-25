@@ -38,6 +38,7 @@ export async function syncOrdersAction(): Promise<SyncOrdersState> {
 
   revalidatePath("/don-hang");
   revalidatePath("/thu-chi");
+  revalidatePath("/thong-bao");
   revalidatePath("/");
 
   return {

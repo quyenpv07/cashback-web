@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { RegisterForm } from "@/components/RegisterForm";
+import { isBetaInviteRequired } from "@/lib/beta";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -25,7 +26,7 @@ export default async function RegisterPage() {
         </p>
       </div>
       <div className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
-        <RegisterForm />
+        <RegisterForm betaInviteRequired={isBetaInviteRequired()} />
       </div>
     </div>
   );

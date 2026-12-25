@@ -83,6 +83,14 @@ type FakeAuditLog = {
   metadata: unknown;
 };
 
+type FakeNotification = {
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  href: string | null;
+};
+
 function makeLink(overrides: Partial<FakeLink> & Pick<FakeLink, "id" | "userId">): FakeLink {
   return {
     platform: "SHOPEE",
@@ -104,6 +112,7 @@ function createFakeDb(options: { links?: FakeLink[]; orders?: FakeOrder[] } = {}
   const fraudAlerts: FakeFraudAlert[] = [];
   const syncRuns: FakeSyncRun[] = [];
   const auditLogs: FakeAuditLog[] = [];
+  const notifications: FakeNotification[] = [];
   let sequence = 0;
   const nextId = (prefix: string) => `${prefix}-${++sequence}`;
 
@@ -183,6 +192,12 @@ function createFakeDb(options: { links?: FakeLink[]; orders?: FakeOrder[] } = {}
         return { count: 1 };
       },
     },
+    notification: {
+      create: async ({ data }: { data: FakeNotification }) => {
+        notifications.push(data);
+        return data;
+      },
+    },
   };
 
   const db = {
@@ -214,6 +229,7 @@ function createFakeDb(options: { links?: FakeLink[]; orders?: FakeOrder[] } = {}
     fraudAlerts,
     syncRuns,
     auditLogs,
+    notifications,
   };
 }
 
@@ -339,6 +355,18 @@ describe("syncSystemOrders", () => {
       targetType: "SyncRun",
       targetId: fake.syncRuns[0].id,
     });
+    // Mỗi đơn mới nhập tạo một thông báo cho đúng người dùng.
+    expect(fake.notifications).toHaveLength(2);
+    expect(fake.notifications[0]).toMatchObject({
+      userId: "user-1",
+      type: "ORDER_IMPORTED",
+      href: "/don-hang",
+    });
+    expect(fake.notifications[0].body).toContain("Áo thun");
+    expect(fake.notifications[1]).toMatchObject({
+      userId: "user-2",
+      type: "ORDER_IMPORTED",
+    });
   });
 
   it("bỏ qua đơn không có link hoặc sai sàn", async () => {
@@ -386,6 +414,11 @@ describe("syncSystemOrders", () => {
       type: "CASHBACK",
       amount: 14_000,
       orderId: "order-existing",
+    });
+    expect(fake.notifications).toHaveLength(1);
+    expect(fake.notifications[0]).toMatchObject({
+      userId: "user-1",
+      type: "ORDER_APPROVED",
     });
   });
 

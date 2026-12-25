@@ -66,6 +66,8 @@ model User {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt
   lastViewedOrdersAt DateTime?
+  termsAcceptedAt    DateTime?
+  termsVersion       String?
 
   sessions           Session[]
   links              Link[]
@@ -74,6 +76,8 @@ model User {
   withdrawals        Withdrawal[]
   fraudAlerts        FraudAlert[]
   auditLogs          AuditLog[]          @relation("AuditLogActor")
+  notifications      Notification[]
+  savedBankAccounts  SavedBankAccount[]
 }
 
 // Phiên đăng nhập. Chỉ lưu hash của token, không lưu token gốc.
@@ -212,6 +216,39 @@ model SyncRun {
 
   @@index([status, finishedAt])
   @@index([finishedAt])
+}
+
+// Thông báo gửi tới người dùng (đơn mới, đơn được duyệt/từ chối, lệnh rút đã xử lý).
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  type      String
+  title     String
+  body      String
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@index([userId, createdAt])
+}
+
+// Tài khoản ngân hàng người dùng lưu sẵn để điền nhanh khi rút tiền.
+model SavedBankAccount {
+  id          String   @id @default(cuid())
+  userId      String
+  bankCode    String
+  bankAccount String
+  accountName String
+  isDefault   Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, bankCode, bankAccount])
+  @@index([userId])
 }
 
 // Nhật ký chỉ-thêm ghi lại các thao tác quan trọng (admin duyệt/từ chối, đồng bộ đơn)

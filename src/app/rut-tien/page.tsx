@@ -5,6 +5,7 @@ import { WithdrawForm } from "@/components/WithdrawForm";
 import { findBank } from "@/lib/banks";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { getDb } from "@/lib/prisma";
+import { sortSavedAccounts } from "@/lib/saved-banks";
 import { requireUser } from "@/lib/session";
 import { getWalletBalance } from "@/lib/wallet";
 import {
@@ -12,6 +13,10 @@ import {
   MIN_WITHDRAWAL_AMOUNT,
   withdrawalTransferContent,
 } from "@/lib/withdrawal";
+import {
+  deleteBankAccountAction,
+  setDefaultBankAccountAction,
+} from "../withdraw-actions";
 
 export const metadata: Metadata = {
   title: "Rút tiền",
@@ -23,13 +28,25 @@ export const instant = false;
 export default async function WithdrawPage() {
   const user = await requireUser();
   const db = getDb();
-  const [balance, withdrawals] = await Promise.all([
+  const [balance, withdrawals, savedBankAccounts] = await Promise.all([
     getWalletBalance(user.id, db),
     db.withdrawal.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
     }),
+    db.savedBankAccount.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        bankCode: true,
+        bankAccount: true,
+        accountName: true,
+        isDefault: true,
+      },
+    }),
   ]);
+  const savedAccounts = sortSavedAccounts(savedBankAccounts);
 
   return (
     <div className="space-y-6">
@@ -47,8 +64,66 @@ export default async function WithdrawPage() {
 
       <section className="rounded-xl border border-stone-200 bg-white p-6 shadow-sm">
         <h2 className="mb-4 text-lg font-semibold">Tạo yêu cầu rút tiền</h2>
-        <WithdrawForm balance={balance} minAmount={MIN_WITHDRAWAL_AMOUNT} />
+        <WithdrawForm
+          balance={balance}
+          minAmount={MIN_WITHDRAWAL_AMOUNT}
+          savedAccounts={savedAccounts}
+        />
       </section>
+
+      {savedAccounts.length > 0 && (
+        <section className="space-y-3">
+          <h2 className="text-lg font-semibold">Tài khoản ngân hàng đã lưu</h2>
+          <ul className="space-y-2">
+            {savedAccounts.map((account) => {
+              const bank = findBank(account.bankCode);
+              return (
+                <li
+                  key={account.id}
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-stone-200 bg-white px-4 py-3"
+                >
+                  <div className="min-w-0 space-y-0.5">
+                    <p className="text-sm font-semibold">
+                      {bank?.shortName ?? account.bankCode}
+                      {account.isDefault && (
+                        <span className="ml-2 rounded bg-orange-100 px-2 py-0.5 text-xs font-medium text-orange-700">
+                          Mặc định
+                        </span>
+                      )}
+                    </p>
+                    <p className="break-all text-xs text-stone-500">
+                      <span className="font-mono">{account.bankAccount}</span> ·{" "}
+                      {account.accountName}
+                    </p>
+                  </div>
+                  <div className="flex gap-2">
+                    {!account.isDefault && (
+                      <form action={setDefaultBankAccountAction}>
+                        <input type="hidden" name="id" value={account.id} />
+                        <button
+                          type="submit"
+                          className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-medium text-stone-700 hover:bg-stone-50"
+                        >
+                          Đặt mặc định
+                        </button>
+                      </form>
+                    )}
+                    <form action={deleteBankAccountAction}>
+                      <input type="hidden" name="id" value={account.id} />
+                      <button
+                        type="submit"
+                        className="rounded-lg border border-red-300 bg-white px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50"
+                      >
+                        Xóa
+                      </button>
+                    </form>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      )}
 
       <section className="space-y-3">
         <h2 className="text-lg font-semibold">Yêu cầu đã gửi</h2>

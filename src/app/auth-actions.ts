@@ -1,6 +1,8 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { checkBetaInvite, getBetaInviteCode } from "@/lib/beta";
+import { CURRENT_TERMS_VERSION } from "@/lib/legal";
 import { getDb } from "@/lib/prisma";
 import { hashPassword, verifyPassword } from "@/lib/password";
 import { createSession, destroySession } from "@/lib/session";
@@ -21,13 +23,22 @@ export async function registerAction(
     name: formData.get("name"),
     email: formData.get("email"),
     password: formData.get("password"),
+    termsAccepted: formData.get("termsAccepted"),
+    inviteCode: formData.get("inviteCode"),
   });
 
   if (!parsed.success) {
     return { fieldErrors: parsed.error.flatten().fieldErrors };
   }
 
-  const { name, email, password } = parsed.data;
+  const { name, email, password, inviteCode } = parsed.data;
+
+  // Chế độ beta kín: kiểm tra mã mời ở server, không tin vào việc ô nhập bị ẩn.
+  const betaCheck = checkBetaInvite(inviteCode, getBetaInviteCode());
+  if (!betaCheck.ok) {
+    return { fieldErrors: { inviteCode: [betaCheck.error] } };
+  }
+
   const db = getDb();
 
   const existing = await db.user.findUnique({ where: { email } });
@@ -40,7 +51,13 @@ export async function registerAction(
   let userId: string;
   try {
     const user = await db.user.create({
-      data: { name, email, passwordHash },
+      data: {
+        name,
+        email,
+        passwordHash,
+        termsAcceptedAt: new Date(),
+        termsVersion: CURRENT_TERMS_VERSION,
+      },
       select: { id: true },
     });
     userId = user.id;

@@ -20,6 +20,25 @@ export const registerSchema = z.object({
     .string()
     .min(8, "Mật khẩu cần ít nhất 8 ký tự.")
     .max(100, "Mật khẩu tối đa 100 ký tự."),
+  // Checkbox gửi "on" khi được tích; chấp nhận thêm true/"true"/"1" cho tiện gọi từ code.
+  termsAccepted: z.preprocess(
+    (value) =>
+      value === true ||
+      value === "on" ||
+      value === "true" ||
+      value === "1",
+    z
+      .boolean()
+      .refine(
+        (value) => value,
+        "Vui lòng đồng ý với Điều khoản sử dụng và Chính sách bảo mật.",
+      ),
+  ),
+  // Chỉ bắt buộc khi hệ thống bật BETA_INVITE_CODE; kiểm tra mã nằm ở server action.
+  inviteCode: z.preprocess(
+    (value) => (typeof value === "string" ? value : ""),
+    z.string().trim().max(100, "Mã mời Beta quá dài."),
+  ),
 });
 
 export const loginSchema = z.object({
@@ -31,18 +50,7 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Vui lòng nhập mật khẩu."),
 });
 
-export const withdrawSchema = z.object({
-  amount: z
-    .string()
-    .trim()
-    .min(1, "Vui lòng nhập số tiền rút.")
-    .regex(/^\d+$/, "Số tiền không hợp lệ.")
-    .transform(Number)
-    .refine(Number.isSafeInteger, "Số tiền không hợp lệ.")
-    .refine(
-      (value) => value >= MIN_WITHDRAWAL_AMOUNT,
-      `Số tiền rút tối thiểu là ${MIN_WITHDRAWAL_AMOUNT.toLocaleString("vi-VN")} ₫.`,
-    ),
+const bankAccountFields = {
   bankCode: z
     .string()
     .trim()
@@ -62,6 +70,24 @@ export const withdrawSchema = z.object({
       (name) => /^[A-Z ]{2,50}$/.test(name),
       "Tên chủ tài khoản không hợp lệ.",
     ),
+};
+
+// Dùng chung chuẩn ngân hàng + chuẩn hóa tên cho lệnh rút và tài khoản đã lưu.
+export const savedBankAccountSchema = z.object(bankAccountFields);
+
+export const withdrawSchema = z.object({
+  amount: z
+    .string()
+    .trim()
+    .min(1, "Vui lòng nhập số tiền rút.")
+    .regex(/^\d+$/, "Số tiền không hợp lệ.")
+    .transform(Number)
+    .refine(Number.isSafeInteger, "Số tiền không hợp lệ.")
+    .refine(
+      (value) => value >= MIN_WITHDRAWAL_AMOUNT,
+      `Số tiền rút tối thiểu là ${MIN_WITHDRAWAL_AMOUNT.toLocaleString("vi-VN")} ₫.`,
+    ),
+  ...bankAccountFields,
 });
 
 export type FieldErrors = Record<string, string[] | undefined>;

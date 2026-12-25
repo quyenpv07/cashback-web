@@ -1,6 +1,11 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { OrderStatus } from "@/generated/prisma/enums";
+import {
+  createNotification,
+  orderApprovedNotification,
+  orderRejectedNotification,
+} from "./notifications";
 import { creditOrderCashback, reverseOrderCashback } from "./wallet";
 
 // Máy trạng thái của đơn hàng. Mọi thay đổi trạng thái và việc ghi sổ cái đi kèm
@@ -74,8 +79,10 @@ export async function transitionOrder(
 
   if (to === "APPROVED") {
     await creditOrderCashback(tx, order);
+    await createNotification(tx, orderApprovedNotification(order));
   } else if (to === "REJECTED") {
     await reverseOrderCashback(tx, order);
+    await createNotification(tx, orderRejectedNotification(order));
   }
 
   return true;

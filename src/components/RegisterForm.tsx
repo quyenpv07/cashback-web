@@ -3,11 +3,17 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { registerAction } from "@/app/auth-actions";
+import { PRIVACY_PATH, TERMS_PATH } from "@/lib/legal";
 import type { ActionState } from "@/lib/validation";
 
 const initialState: ActionState = {};
 
-export function RegisterForm() {
+type RegisterFormProps = {
+  /** Chỉ hiện ô mã mời khi server bật BETA_INVITE_CODE. */
+  betaInviteRequired?: boolean;
+};
+
+export function RegisterForm({ betaInviteRequired = false }: RegisterFormProps) {
   const [state, formAction, pending] = useActionState(
     registerAction,
     initialState,
@@ -46,6 +52,53 @@ export function RegisterForm() {
         errors={state.fieldErrors?.password}
         hint="Ít nhất 8 ký tự."
       />
+
+      {betaInviteRequired && (
+        <Field
+          label="Mã mời Beta"
+          name="inviteCode"
+          type="text"
+          autoComplete="off"
+          errors={state.fieldErrors?.inviteCode}
+          hint="Bắt buộc trong giai đoạn beta kín."
+        />
+      )}
+
+      <div>
+        <label className="flex items-start gap-2 text-sm text-stone-700">
+          <input
+            type="checkbox"
+            name="termsAccepted"
+            required
+            aria-invalid={state.fieldErrors?.termsAccepted ? true : undefined}
+            className="mt-0.5 h-4 w-4 rounded border-stone-300 accent-orange-600"
+          />
+          <span>
+            Tôi đã đọc và đồng ý với{" "}
+            <Link
+              href={TERMS_PATH}
+              target="_blank"
+              className="text-orange-600 underline hover:text-orange-700"
+            >
+              Điều khoản sử dụng
+            </Link>{" "}
+            và{" "}
+            <Link
+              href={PRIVACY_PATH}
+              target="_blank"
+              className="text-orange-600 underline hover:text-orange-700"
+            >
+              Chính sách bảo mật
+            </Link>
+            .
+          </span>
+        </label>
+        {state.fieldErrors?.termsAccepted?.map((message) => (
+          <p key={message} className="mt-1 text-sm text-red-600">
+            {message}
+          </p>
+        ))}
+      </div>
 
       <button
         type="submit"

@@ -11,10 +11,19 @@ export type LedgerRow = {
   withdrawalId?: string | null;
 };
 
+export type NotificationRow = {
+  userId: string;
+  type: string;
+  title: string;
+  body: string;
+  href?: string | null;
+};
+
 export function createFakeTx() {
   const ledger: LedgerRow[] = [];
   const orders = new Map<string, { status: string }>();
   const withdrawals = new Map<string, { status: string; processedAt?: Date }>();
+  const notifications: NotificationRow[] = [];
 
   const isDuplicate = (row: LedgerRow) =>
     ledger.some(
@@ -66,6 +75,12 @@ export function createFakeTx() {
         return ledger.find((r) => r.orderId === orderId && r.type === type) ?? null;
       },
     },
+    notification: {
+      create: async ({ data }: { data: NotificationRow }) => {
+        notifications.push(data);
+        return data;
+      },
+    },
   };
 
   return {
@@ -73,6 +88,7 @@ export function createFakeTx() {
     ledger,
     orders,
     withdrawals,
+    notifications,
     balance: (userId: string) =>
       ledger.filter((r) => r.userId === userId).reduce((sum, r) => sum + r.amount, 0),
   };

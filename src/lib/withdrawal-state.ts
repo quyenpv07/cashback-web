@@ -1,6 +1,11 @@
 import "server-only";
 import type { Prisma } from "@/generated/prisma/client";
 import type { WithdrawalStatus } from "@/generated/prisma/enums";
+import {
+  createNotification,
+  withdrawalPaidNotification,
+  withdrawalRejectedNotification,
+} from "./notifications";
 
 // Máy trạng thái của yêu cầu rút tiền. Giữ tiền và hoàn tiền đều đi qua đây.
 // - Tạo yêu cầu (PENDING): ghi một dòng WITHDRAWAL âm để giữ tiền.
@@ -52,6 +57,9 @@ export async function transitionWithdrawal(
       },
       skipDuplicates: true,
     });
+    await createNotification(tx, withdrawalRejectedNotification(withdrawal));
+  } else if (to === "PAID") {
+    await createNotification(tx, withdrawalPaidNotification(withdrawal));
   }
 
   return true;

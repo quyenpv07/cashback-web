@@ -9,6 +9,10 @@ import {
   type FraudAlertDraft,
 } from "./fraud-rules";
 import { errorMessage, logger } from "./logger";
+import {
+  createNotification,
+  orderImportedNotification,
+} from "./notifications";
 import { advanceOrderStatus } from "./order-state";
 import { getDb } from "./prisma";
 
@@ -364,6 +368,15 @@ export async function syncSystemOrders(
             select: { id: true, userId: true, status: true, cashbackAmount: true },
           });
           await advanceOrderStatus(tx, created, targetStatus);
+          await createNotification(
+            tx,
+            orderImportedNotification({
+              userId: row.userId,
+              providerOrderId: row.providerOrderId,
+              productName: row.productName,
+              cashbackAmount: row.cashbackAmount,
+            }),
+          );
           imported += 1;
           continue;
         }
