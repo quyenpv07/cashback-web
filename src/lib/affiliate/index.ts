@@ -9,13 +9,25 @@ import type { AffiliateProvider } from "./types";
 
 type AffiliateEnv = Record<string, string | undefined>;
 
+export function resolveAffiliateProviderName(
+  env: AffiliateEnv = process.env,
+): string {
+  const name = (env.AFFILIATE_PROVIDER ?? "mock").trim().toLowerCase();
+  return name === "" ? "mock" : name;
+}
+
+export function isMockAffiliateProvider(
+  env: AffiliateEnv = process.env,
+): boolean {
+  return resolveAffiliateProviderName(env) === "mock";
+}
+
 export function createAffiliateProvider(
   env: AffiliateEnv = process.env,
 ): AffiliateProvider {
-  const name = (env.AFFILIATE_PROVIDER ?? "mock").trim().toLowerCase();
+  const name = resolveAffiliateProviderName(env);
 
   switch (name) {
-    case "":
     case "mock":
       return new MockProvider();
 

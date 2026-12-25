@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { AdminSyncOrdersButton } from "@/components/AdminSyncOrdersButton";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { WithdrawalStatusBadge } from "@/components/WithdrawalStatusBadge";
 import { findBank } from "@/lib/banks";
@@ -7,6 +8,7 @@ import { auditActionLabel } from "@/lib/audit";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { fraudAlertKindLabel } from "@/lib/fraud-rules";
 import { checkLedger } from "@/lib/ledger-check";
+import { getLastSuccessfulSyncRun } from "@/lib/order-sync";
 import { getDb } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/session";
 import { buildVietQrUrl, withdrawalTransferContent } from "@/lib/withdrawal";
@@ -58,7 +60,7 @@ export default async function AdminPage() {
   await requireAdmin();
   const db = getDb();
 
-  const [withdrawals, orders, fraudAlerts, auditLogs, ledgerAnomalies] =
+  const [withdrawals, orders, fraudAlerts, auditLogs, ledgerAnomalies, lastSync] =
     await Promise.all([
       db.withdrawal.findMany({
         where: { status: "PENDING" },
@@ -82,15 +84,34 @@ export default async function AdminPage() {
         include: { actor: { select: { name: true, email: true } } },
       }),
       checkLedger(db),
+      getLastSuccessfulSyncRun(db),
     ]);
 
   return (
     <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">Admin</h1>
-        <p className="mt-1 text-stone-600">
-          Duyệt yêu cầu rút tiền, đơn hàng, xem cảnh báo gian lận và tình trạng sổ cái.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="text-2xl font-bold">Admin</h1>
+          <p className="mt-1 text-stone-600">
+            Duyệt yêu cầu rút tiền, đơn hàng, xem cảnh báo gian lận và tình trạng sổ cái.
+          </p>
+        </div>
+        <AdminSyncOrdersButton />
+      </div>
+
+      <div className="rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600">
+        {lastSync ? (
+          <>
+            Lần đồng bộ thành công gần nhất:{" "}
+            <span className="font-medium text-stone-800">
+              {formatDateTime(lastSync.finishedAt)}
+            </span>{" "}
+            (nhà cung cấp {lastSync.provider}, thêm {lastSync.imported} đơn, cập nhật{" "}
+            {lastSync.updated} đơn)
+          </>
+        ) : (
+          "Chưa có lần đồng bộ thành công nào."
+        )}
       </div>
 
       <section className="space-y-3">
@@ -280,6 +301,11 @@ export default async function AdminPage() {
                       {order.user.name} ({order.user.email}) ·{" "}
                       {formatDateTime(order.createdAt)}
                     </p>
+                    {order.productName && (
+                      <p className="text-sm font-medium text-stone-800">
+                        {order.productName}
+                      </p>
+                    )}
                     <p className="text-sm text-stone-600">
                       Giá trị đơn {formatVnd(order.orderAmount)} · hoa hồng{" "}
                       {formatVnd(order.commissionAmount)}

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { recordAudit } from "@/lib/audit";
+import { syncSystemOrders } from "@/lib/order-sync";
 import { transitionOrder } from "@/lib/order-state";
 import { getDb } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
@@ -175,4 +176,41 @@ export async function resolveFraudAlertAction(formData: FormData): Promise<void>
   });
 
   revalidatePath("/admin");
+}
+
+export type AdminSyncOrdersState = {
+  error?: string;
+  imported?: number;
+  updated?: number;
+  skipped?: number;
+  flagged?: number;
+  total?: number;
+  provider?: string;
+};
+
+// Đồng bộ đơn toàn hệ thống từ trang Admin. Kiểm tra quyền admin ở server.
+export async function adminSyncOrdersAction(): Promise<AdminSyncOrdersState> {
+  const admin = await assertAdmin();
+
+  const result = await syncSystemOrders({
+    triggeredBy: "ADMIN",
+    actorId: admin.id,
+  });
+  if (!result.ok) {
+    return { error: result.error };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/don-hang");
+  revalidatePath("/thu-chi");
+  revalidatePath("/");
+
+  return {
+    provider: result.provider,
+    imported: result.imported,
+    updated: result.updated,
+    skipped: result.skipped,
+    flagged: result.flagged,
+    total: result.total,
+  };
 }

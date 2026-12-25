@@ -115,12 +115,20 @@ async function RecentOrders() {
     }),
   ]);
 
+  // Đơn mới kể từ lần người dùng mở trang /don-hang gần nhất.
+  const viewedAt = user.lastViewedOrdersAt;
+  const newOrders = viewedAt
+    ? await db.order.count({
+        where: { userId: user.id, createdAt: { gt: viewedAt } },
+      })
+    : 0;
+
   if (total === 0) {
     return (
       <p className="mt-1 text-sm text-stone-500">
         Chưa có đơn hàng nào.{" "}
         <Link href="/don-hang" className="text-orange-600 hover:underline">
-          Đồng bộ đơn
+          Xem đơn hàng
         </Link>
       </p>
     );
@@ -130,6 +138,9 @@ async function RecentOrders() {
     <div className="mt-2 space-y-2">
       <p className="text-sm text-stone-500">
         {total} đơn · 3 đơn mới nhất
+      </p>
+      <p className="text-sm font-semibold text-orange-700">
+        {newOrders} đơn mới từ lần xem trước
       </p>
       <ul className="space-y-2">
         {orders.map((order) => (

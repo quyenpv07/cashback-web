@@ -1,13 +1,15 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { OrderStatus } from "@/generated/prisma/enums";
-import { cashbackFromCommission } from "./cashback";
+import { CASHBACK_RATE, cashbackFromCommission } from "./cashback";
 import type {
   AffiliateLink,
   AffiliateOrder,
   AffiliateProvider,
   CreateLinkInput,
   GetOrdersInput,
+  PreviewProductInput,
+  ProductPreview,
 } from "./types";
 
 // Adapter cho Shopee Affiliate Open API (GraphQL).
@@ -23,6 +25,7 @@ const PAGE_LIMIT = 500;
 const DEFAULT_LOOKBACK_DAYS = 30;
 const MAX_PAGES = 20;
 const REQUEST_TIMEOUT_MS = 10_000;
+const DEFAULT_COMMISSION_RATE = 0.08;
 
 const GENERATE_SHORT_LINK_MUTATION = `
 mutation GenerateShortLink($input: GenerateShortLinkInput!) {
@@ -55,6 +58,10 @@ query ConversionReport(
         orderId
         orderStatus
         items {
+          itemId
+          itemName
+          shopName
+          imageUrl
           actualAmount
           itemTotalCommission
         }
@@ -63,6 +70,20 @@ query ConversionReport(
     pageInfo {
       hasNextPage
       scrollId
+    }
+  }
+}
+`;
+
+const PRODUCT_OFFER_QUERY = `
+query ProductOfferV2($keyword: String, $limit: Int) {
+  productOfferV2(keyword: $keyword, limit: $limit) {
+    nodes {
+      productName
+      imageUrl
+      shopName
+      price
+      commissionRate
     }
   }
 }
@@ -83,6 +104,10 @@ type ShortLinkData = {
 };
 
 type ConversionReportItem = {
+  itemId?: string | number | null;
+  itemName?: string | null;
+  shopName?: string | null;
+  imageUrl?: string | null;
   actualAmount?: string | number | null;
   itemTotalCommission?: string | number | null;
 };
@@ -112,6 +137,20 @@ type ConversionReportConnection = {
 
 type ConversionReportData = {
   conversionReport?: ConversionReportConnection | null;
+};
+
+type ProductOfferNode = {
+  productName?: string | null;
+  imageUrl?: string | null;
+  shopName?: string | null;
+  price?: string | number | null;
+  commissionRate?: string | number | null;
+};
+
+type ProductOfferData = {
+  productOfferV2?: {
+    nodes?: ProductOfferNode[] | null;
+  } | null;
 };
 
 export type ShopeeProviderOptions = {
@@ -149,6 +188,29 @@ function parseMoney(value: string | number | null | undefined): number {
   if (!normalized) return 0;
   const parsed = Number(normalized);
   return Number.isFinite(parsed) && parsed > 0 ? Math.round(parsed) : 0;
+}
+
+// Tỷ lệ hoa hồng có thể là "0.08", "8" hoặc "8%". Chuẩn hoá về phân số (0..1).
+function parseRate(value: string | number | null | undefined): number | null {
+  let parsed: number;
+  if (typeof value === "number") {
+    parsed = value;
+  } else if (typeof value === "string") {
+    const cleaned = value.replace(/[%\s,]/g, "");
+    if (!cleaned) return null;
+    parsed = Number(cleaned);
+  } else {
+    return null;
+  }
+  if (!Number.isFinite(parsed) || parsed <= 0) return null;
+  if (parsed > 1) return parsed / 100;
+  return parsed;
+}
+
+function cleanText(value: string | null | undefined): string | null {
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : null;
 }
 
 function orderTimeSeconds(node: ConversionReportNode): number | null {
@@ -191,10 +253,16 @@ function mapConversion(node: ConversionReportNode): AffiliateOrder[] {
     const items = Array.isArray(order.items) ? order.items : [];
     let orderAmount = 0;
     let commissionAmount = 0;
+    let productName: string | null = null;
+    let productImage: string | null = null;
+    let shopName: string | null = null;
     for (const item of items) {
       if (!item) continue;
       orderAmount += parseMoney(item.actualAmount);
       commissionAmount += parseMoney(item.itemTotalCommission);
+      if (!productName) productName = cleanText(item.itemName);
+      if (!productImage) productImage = cleanText(item.imageUrl);
+      if (!shopName) shopName = cleanText(item.shopName);
     }
 
     // Conversion chỉ có một đơn và không tách được hoa hồng theo item thì dùng tổng hoa hồng.
@@ -202,7 +270,7 @@ function mapConversion(node: ConversionReportNode): AffiliateOrder[] {
       commissionAmount = parseMoney(node.totalCommission);
     }
 
-    mapped.push({
+    const mappedOrder: AffiliateOrder = {
       providerOrderId,
       subId,
       platform: "SHOPEE",
@@ -211,10 +279,38 @@ function mapConversion(node: ConversionReportNode): AffiliateOrder[] {
       commissionAmount,
       cashbackAmount: cashbackFromCommission(commissionAmount),
       orderedAt,
-    });
+    };
+    // Chỉ gắn thông tin sản phẩm khi API thật sự trả về, giữ nguyên dạng cũ nếu thiếu.
+    if (productName !== null) mappedOrder.productName = productName;
+    if (productImage !== null) mappedOrder.productImage = productImage;
+    if (shopName !== null) mappedOrder.shopName = shopName;
+
+    mapped.push(mappedOrder);
   });
 
   return mapped;
+}
+
+function fallbackPreview(input: PreviewProductInput): ProductPreview {
+  let hostname = "shopee.vn";
+  try {
+    hostname = new URL(input.originalUrl).hostname.replace(/^www\./, "");
+  } catch {
+    // Giữ hostname mặc định nếu URL không phân tích được.
+  }
+  return {
+    productName: "Sản phẩm Shopee",
+    productImage: null,
+    shopName: hostname,
+    category: "Shopee",
+    price: 0,
+    estimatedCommissionRate: DEFAULT_COMMISSION_RATE,
+    estimatedCashbackRate:
+      Math.round(DEFAULT_COMMISSION_RATE * CASHBACK_RATE * 10000) / 10000,
+    estimatedCashbackAmount: 0,
+    platform: input.platform,
+    originalUrl: input.originalUrl,
+  };
 }
 
 export class ShopeeProvider implements AffiliateProvider {
@@ -300,6 +396,44 @@ export class ShopeeProvider implements AffiliateProvider {
     return Array.from(byProviderOrderId.values());
   }
 
+  async previewProduct(input: PreviewProductInput): Promise<ProductPreview> {
+    if (input.platform !== "SHOPEE") {
+      return fallbackPreview(input);
+    }
+
+    try {
+      const keyword = productKeywordFromUrl(input.originalUrl);
+      const data = await this.request<ProductOfferData>(PRODUCT_OFFER_QUERY, {
+        keyword,
+        limit: 1,
+      });
+      const node = data.productOfferV2?.nodes?.[0];
+      if (!node) return fallbackPreview(input);
+
+      const productName = cleanText(node.productName);
+      const shopName = cleanText(node.shopName);
+      const imageUrl = cleanText(node.imageUrl);
+      const price = parseMoney(node.price);
+      const commissionRate = parseRate(node.commissionRate) ?? DEFAULT_COMMISSION_RATE;
+      const commissionAmount = Math.floor(price * commissionRate);
+
+      return {
+        productName: productName ?? "Sản phẩm Shopee",
+        productImage: imageUrl,
+        shopName: shopName ?? "Shopee",
+        category: "Shopee",
+        price,
+        estimatedCommissionRate: commissionRate,
+        estimatedCashbackRate: Math.round(commissionRate * CASHBACK_RATE * 10000) / 10000,
+        estimatedCashbackAmount: cashbackFromCommission(commissionAmount),
+        platform: input.platform,
+        originalUrl: input.originalUrl,
+      };
+    } catch {
+      return fallbackPreview(input);
+    }
+  }
+
   private async request<T>(
     query: string,
     variables?: Record<string, unknown>,
@@ -339,5 +473,20 @@ export class ShopeeProvider implements AffiliateProvider {
       throw new Error("Shopee Affiliate API không trả về dữ liệu.");
     }
     return payload.data;
+  }
+}
+
+function productKeywordFromUrl(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const segments = parsed.pathname.split("/").filter(Boolean);
+    // URL dạng /<ten-san-pham>-i.<shop>.<item> hoặc /product/<shop>/<item>
+    const candidate = segments.find((segment) => segment.includes("-i."));
+    if (candidate) {
+      return candidate.split("-i.")[0].replace(/-/g, " ").trim();
+    }
+    return segments[0] ?? "san pham";
+  } catch {
+    return "san pham";
   }
 }

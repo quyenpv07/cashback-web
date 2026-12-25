@@ -15,6 +15,7 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   WITHDRAWAL_REJECTED: "Từ chối yêu cầu rút tiền",
   FRAUD_ALERT_RESOLVED: "Đã xử lý cảnh báo gian lận",
   ORDERS_SYNCED: "Đồng bộ đơn hàng",
+  ORDERS_SYNC_FAILED: "Đồng bộ đơn hàng thất bại",
 };
 
 export function auditActionLabel(action: string): string {

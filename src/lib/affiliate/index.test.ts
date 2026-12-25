@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { createAffiliateProvider } from "./index";
+import {
+  createAffiliateProvider,
+  isMockAffiliateProvider,
+  resolveAffiliateProviderName,
+} from "./index";
 import { MockProvider } from "./mock-provider";
 import { ShopeeProvider } from "./shopee-provider";
 
@@ -32,5 +36,19 @@ describe("createAffiliateProvider", () => {
     expect(() => createAffiliateProvider({ AFFILIATE_PROVIDER: "lazada" })).toThrow(
       /AFFILIATE_PROVIDER/,
     );
+  });
+
+  it("resolveAffiliateProviderName mặc định là mock", () => {
+    expect(resolveAffiliateProviderName({})).toBe("mock");
+    expect(resolveAffiliateProviderName({ AFFILIATE_PROVIDER: "  " })).toBe("mock");
+    expect(resolveAffiliateProviderName({ AFFILIATE_PROVIDER: " SHOPEE " })).toBe(
+      "shopee",
+    );
+  });
+
+  it("isMockAffiliateProvider chỉ đúng với mock", () => {
+    expect(isMockAffiliateProvider({})).toBe(true);
+    expect(isMockAffiliateProvider({ AFFILIATE_PROVIDER: "mock" })).toBe(true);
+    expect(isMockAffiliateProvider({ AFFILIATE_PROVIDER: "shopee" })).toBe(false);
   });
 });

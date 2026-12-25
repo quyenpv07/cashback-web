@@ -2,7 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { SyncOrdersButton } from "@/components/SyncOrdersButton";
+import { isMockAffiliateProvider } from "@/lib/affiliate";
 import { formatDateTime, formatVnd } from "@/lib/format";
+import { markOrdersViewed } from "@/lib/order-activity";
+import { getLastSuccessfulSyncRun } from "@/lib/order-sync";
 import { PLATFORM_LABELS } from "@/lib/platform";
 import { getDb } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
@@ -16,11 +19,20 @@ export const instant = false;
 
 export default async function OrdersPage() {
   const user = await requireUser();
-  const orders = await getDb().order.findMany({
-    where: { userId: user.id },
-    orderBy: { createdAt: "desc" },
-    include: { link: { select: { originalUrl: true } } },
-  });
+  const db = getDb();
+  const [orders, lastSync] = await Promise.all([
+    db.order.findMany({
+      where: { userId: user.id },
+      orderBy: { createdAt: "desc" },
+      include: { link: { select: { originalUrl: true } } },
+    }),
+    getLastSuccessfulSyncRun(db),
+  ]);
+
+  // Ghi nhận thời điểm người dùng mở trang để trang chủ đếm "Đơn mới từ lần xem trước".
+  await markOrdersViewed(db, user.id);
+
+  const showManualSync = isMockAffiliateProvider();
 
   return (
     <div className="space-y-6">
@@ -31,7 +43,21 @@ export default async function OrdersPage() {
             Các đơn ghi nhận từ link hoàn tiền của bạn.
           </p>
         </div>
-        <SyncOrdersButton />
+        {showManualSync && <SyncOrdersButton />}
+      </div>
+
+      <div className="rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600">
+        {lastSync ? (
+          <>
+            Lần đồng bộ thành công gần nhất:{" "}
+            <span className="font-medium text-stone-800">
+              {formatDateTime(lastSync.finishedAt)}
+            </span>{" "}
+            (nhà cung cấp {lastSync.provider})
+          </>
+        ) : (
+          "Chưa có lần đồng bộ thành công nào."
+        )}
       </div>
 
       {orders.length === 0 ? (
@@ -45,7 +71,7 @@ export default async function OrdersPage() {
             >
               tạo link hoàn tiền
             </Link>{" "}
-            rồi bấm &quot;Đồng bộ đơn hàng&quot; để nhập đơn.
+            rồi chờ hệ thống đồng bộ đơn hàng.
           </p>
         </div>
       ) : (
@@ -63,6 +89,14 @@ export default async function OrdersPage() {
                     </span>
                     <OrderStatusBadge status={order.status} />
                   </div>
+                  {order.productName && (
+                    <p className="font-medium text-stone-800">
+                      {order.productName}
+                    </p>
+                  )}
+                  {order.shopName && (
+                    <p className="text-xs text-stone-500">{order.shopName}</p>
+                  )}
                   <p className="break-all font-mono text-xs text-stone-500">
                     Mã đơn: {order.providerOrderId}
                   </p>

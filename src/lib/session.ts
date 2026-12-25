@@ -41,7 +41,15 @@ export const getCurrentUser = cache(async () => {
   const session = await db.session.findUnique({
     where: { tokenHash: hashToken(token) },
     include: {
-      user: { select: { id: true, email: true, name: true, role: true } },
+      user: {
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          role: true,
+          lastViewedOrdersAt: true,
+        },
+      },
     },
   });
   if (!session) return null;

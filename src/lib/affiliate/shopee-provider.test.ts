@@ -515,4 +515,185 @@ describe("ShopeeProvider.getOrders", () => {
 
     await expect(provider.getOrders()).rejects.toThrow(/10030/);
   });
+
+  it("lấy thêm tên sản phẩm, shop, ảnh từ items khi có", async () => {
+    const provider = makeProvider(
+      sequenceFetch(
+        [
+          {
+            data: {
+              conversionReport: {
+                nodes: [
+                  {
+                    conversionId: 7,
+                    purchaseTime: 1_766_500_000,
+                    utmContent: "link-1",
+                    totalCommission: "8000",
+                    orders: [
+                      {
+                        orderId: "SP-7",
+                        orderStatus: "COMPLETED",
+                        items: [
+                          {
+                            itemName: "Áo thun nam",
+                            shopName: "Shop ABC",
+                            imageUrl: "https://img.example/a.jpg",
+                            actualAmount: "100000",
+                            itemTotalCommission: "8000",
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+                pageInfo: { hasNextPage: false },
+              },
+            },
+          },
+        ],
+        [],
+      ),
+    );
+
+    const [order] = await provider.getOrders();
+    expect(order.productName).toBe("Áo thun nam");
+    expect(order.shopName).toBe("Shop ABC");
+    expect(order.productImage).toBe("https://img.example/a.jpg");
+  });
+
+  it("items thiếu thông tin sản phẩm thì để trống/null an toàn", async () => {
+    const provider = makeProvider(
+      sequenceFetch(
+        [
+          {
+            data: {
+              conversionReport: {
+                nodes: [
+                  {
+                    conversionId: 8,
+                    purchaseTime: 1_766_500_000,
+                    utmContent: "link-1",
+                    totalCommission: "5000",
+                    orders: [
+                      {
+                        orderId: "SP-8",
+                        orderStatus: "PENDING",
+                        items: [
+                          { actualAmount: "100000", itemTotalCommission: "5000" },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+                pageInfo: { hasNextPage: false },
+              },
+            },
+          },
+        ],
+        [],
+      ),
+    );
+
+    const [order] = await provider.getOrders();
+    expect(order.productName).toBeUndefined();
+    expect(order.shopName).toBeUndefined();
+    expect(order.productImage).toBeUndefined();
+  });
+});
+
+describe("ShopeeProvider.previewProduct", () => {
+  it("gọi productOfferV2 và trả preview từ dữ liệu API", async () => {
+    const captured: Captured[] = [];
+    const provider = makeProvider(
+      sequenceFetch(
+        [
+          {
+            data: {
+              productOfferV2: {
+                nodes: [
+                  {
+                    productName: "Áo thun nam cotton",
+                    imageUrl: "https://img.example/p.jpg",
+                    shopName: "Shop Official",
+                    price: "150000",
+                    commissionRate: "0.08",
+                  },
+                ],
+              },
+            },
+          },
+        ],
+        captured,
+      ),
+    );
+
+    const preview = await provider.previewProduct({
+      originalUrl: "https://shopee.vn/ao-thun-nam-i.123.456",
+      platform: "SHOPEE",
+    });
+
+    expect(preview).toMatchObject({
+      productName: "Áo thun nam cotton",
+      productImage: "https://img.example/p.jpg",
+      shopName: "Shop Official",
+      category: "Shopee",
+      price: 150_000,
+      estimatedCommissionRate: 0.08,
+      estimatedCashbackRate: 0.056,
+      estimatedCashbackAmount: 8_000,
+      platform: "SHOPEE",
+      originalUrl: "https://shopee.vn/ao-thun-nam-i.123.456",
+    });
+    expect(captured).toHaveLength(1);
+    const body = JSON.parse(captured[0].init.body as string) as {
+      query: string;
+      variables: Record<string, unknown>;
+    };
+    expect(body.query).toContain("productOfferV2");
+    expect(body.variables.keyword).toBe("ao thun nam");
+  });
+
+  it("API lỗi thì trả preview cơ bản an toàn thay vì ném lỗi", async () => {
+    const provider = makeProvider(
+      sequenceFetch(
+        [{ errors: [{ message: "rate limit", extensions: { code: 10030 } }] }],
+        [],
+      ),
+    );
+
+    const preview = await provider.previewProduct({
+      originalUrl: "https://shopee.vn/product/1/2",
+      platform: "SHOPEE",
+    });
+
+    expect(preview.productName).toBe("Sản phẩm Shopee");
+    expect(preview.shopName).toBe("shopee.vn");
+    expect(preview.price).toBe(0);
+    expect(preview.estimatedCashbackAmount).toBe(0);
+    expect(preview.platform).toBe("SHOPEE");
+    expect(preview.originalUrl).toBe("https://shopee.vn/product/1/2");
+  });
+
+  it("API không trả node thì dùng preview cơ bản", async () => {
+    const provider = makeProvider(
+      sequenceFetch([{ data: { productOfferV2: { nodes: [] } } }], []),
+    );
+    const preview = await provider.previewProduct({
+      originalUrl: "https://shopee.vn/product/1/2",
+      platform: "SHOPEE",
+    });
+    expect(preview.productName).toBe("Sản phẩm Shopee");
+  });
+
+  it("không gọi API với link sàn khác", async () => {
+    const captured: Captured[] = [];
+    const provider = makeProvider(sequenceFetch([emptyReport], captured));
+    const preview = await provider.previewProduct({
+      originalUrl: "https://www.lazada.vn/products/x.html",
+      platform: "LAZADA",
+    });
+    expect(captured).toHaveLength(0);
+    expect(preview.platform).toBe("LAZADA");
+    expect(preview.shopName).toBe("lazada.vn");
+  });
 });
