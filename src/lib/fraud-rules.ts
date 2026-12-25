@@ -4,6 +4,8 @@
 export const MIN_ACCOUNT_AGE_HOURS = 24;
 export const MAX_WITHDRAWALS_PER_DAY = 3;
 export const PASSWORD_CHANGE_COOLDOWN_HOURS = 24;
+// Xác thực email là điều kiện bắt buộc để gửi yêu cầu rút tiền.
+export const EMAIL_VERIFICATION_REQUIRED_FOR_WITHDRAWAL = true;
 
 const HOUR_MS = 60 * 60 * 1000;
 
@@ -103,7 +105,7 @@ export function extendWithdrawalLock(
 export function evaluateWithdrawalRequest(
   input: WithdrawalRuleInput,
 ): RuleResult {
-  if (!input.emailVerifiedAt) {
+  if (EMAIL_VERIFICATION_REQUIRED_FOR_WITHDRAWAL && !input.emailVerifiedAt) {
     return {
       allowed: false,
       error:
