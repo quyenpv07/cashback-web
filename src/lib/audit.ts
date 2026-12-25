@@ -16,6 +16,13 @@ export const AUDIT_ACTION_LABELS: Record<string, string> = {
   FRAUD_ALERT_RESOLVED: "Đã xử lý cảnh báo gian lận",
   ORDERS_SYNCED: "Đồng bộ đơn hàng",
   ORDERS_SYNC_FAILED: "Đồng bộ đơn hàng thất bại",
+  EMAIL_VERIFIED: "Xác thực email",
+  PASSWORD_CHANGED: "Đổi mật khẩu",
+  PASSWORD_RESET_COMPLETED: "Đặt lại mật khẩu",
+  SESSIONS_REVOKED: "Đăng xuất thiết bị khác",
+  ADMIN_USER_LOCKED: "Khóa tài khoản người dùng",
+  ADMIN_USER_UNLOCKED: "Mở khóa tài khoản người dùng",
+  ADMIN_EMAIL_RECOVERED: "Khôi phục email thủ công",
 };
 
 export function auditActionLabel(action: string): string {

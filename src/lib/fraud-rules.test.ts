@@ -17,6 +17,9 @@ const baseWithdrawal = {
   pendingWithdrawalCount: 0,
   withdrawalsLast24h: 0,
   sharedBankAccountUsers: [] as string[],
+  emailVerifiedAt: new Date("2026-01-01T00:00:00Z") as Date | null,
+  passwordChangedAt: null as Date | null,
+  withdrawalLockedUntil: null as Date | null,
 };
 
 describe("evaluateWithdrawalRequest", () => {

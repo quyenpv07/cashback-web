@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { AdminSyncOrdersButton } from "@/components/AdminSyncOrdersButton";
+import { AdminUserActions } from "@/components/AdminUserActions";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { WithdrawalStatusBadge } from "@/components/WithdrawalStatusBadge";
 import { findBank } from "@/lib/banks";
@@ -56,11 +58,18 @@ function ActionButton({
   );
 }
 
-export default async function AdminPage() {
-  await requireAdmin();
+export default async function AdminPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ userQ?: string | string[] }>;
+}) {
+  const admin = await requireAdmin();
   const db = getDb();
+  const params = await searchParams;
+  const rawUserQ = params.userQ;
+  const userQ = (Array.isArray(rawUserQ) ? rawUserQ[0] : rawUserQ)?.trim().slice(0, 100) ?? "";
 
-  const [withdrawals, orders, fraudAlerts, auditLogs, ledgerAnomalies, lastSync] =
+  const [withdrawals, orders, fraudAlerts, auditLogs, ledgerAnomalies, lastSync, users] =
     await Promise.all([
       db.withdrawal.findMany({
         where: { status: "PENDING" },
@@ -85,6 +94,26 @@ export default async function AdminPage() {
       }),
       checkLedger(db),
       getLastSuccessfulSyncRun(db),
+      db.user.findMany({
+        where: userQ
+          ? {
+              OR: [
+                { email: { contains: userQ, mode: "insensitive" } },
+                { name: { contains: userQ, mode: "insensitive" } },
+              ],
+            }
+          : undefined,
+        orderBy: { createdAt: "desc" },
+        take: 50,
+        select: {
+          id: true,
+          email: true,
+          name: true,
+          status: true,
+          lockedReason: true,
+          emailVerifiedAt: true,
+        },
+      }),
     ]);
 
   return (
@@ -350,6 +379,62 @@ export default async function AdminPage() {
             ))}
           </ul>
         )}
+      </section>
+
+      <section className="space-y-3">
+        <h2 className="text-lg font-semibold">Quản lý người dùng</h2>
+        <form
+          method="get"
+          action="/admin"
+          className="flex flex-wrap items-end gap-2 rounded-xl border border-stone-200 bg-white p-4"
+        >
+          <div className="min-w-0 flex-1">
+            <label
+              htmlFor="userQ"
+              className="mb-1 block text-xs font-medium text-stone-500"
+            >
+              Tìm theo email hoặc tên
+            </label>
+            <input
+              id="userQ"
+              name="userQ"
+              type="search"
+              defaultValue={userQ}
+              placeholder="Ví dụ: an@example.com hoặc Nguyễn Văn A"
+              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+            />
+          </div>
+          <button
+            type="submit"
+            className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
+          >
+            Tìm
+          </button>
+          {userQ && (
+            <Link
+              href="/admin"
+              className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
+            >
+              Xóa tìm kiếm
+            </Link>
+          )}
+        </form>
+
+        {users.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-6 text-center text-stone-500">
+            {userQ ? "Không tìm thấy người dùng phù hợp." : "Chưa có người dùng nào."}
+          </div>
+        ) : (
+          <ul className="space-y-3">
+            {users.map((user) => (
+              <AdminUserActions key={user.id} user={user} />
+            ))}
+          </ul>
+        )}
+        <p className="text-xs text-stone-500">
+          Đang đăng nhập với tư cách{" "}
+          <span className="font-medium text-stone-700">{admin.email}</span>.
+        </p>
       </section>
 
       <section className="space-y-3">

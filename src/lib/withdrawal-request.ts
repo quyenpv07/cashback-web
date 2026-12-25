@@ -40,10 +40,22 @@ export async function requestWithdrawal(
 
   const user = await tx.user.findUnique({
     where: { id: input.userId },
-    select: { createdAt: true },
+    select: {
+      createdAt: true,
+      status: true,
+      emailVerifiedAt: true,
+      passwordChangedAt: true,
+      withdrawalLockedUntil: true,
+    },
   });
   if (!user) {
     return { ok: false, error: "Không tìm thấy tài khoản." };
+  }
+  if (user.status !== "ACTIVE") {
+    return {
+      ok: false,
+      error: "Tài khoản của bạn đang bị khóa. Vui lòng liên hệ hỗ trợ.",
+    };
   }
 
   const balance = await getWalletBalance(input.userId, tx);
@@ -80,6 +92,9 @@ export async function requestWithdrawal(
     pendingWithdrawalCount,
     withdrawalsLast24h,
     sharedBankAccountUsers: sharedAccounts.map((item) => item.userId),
+    emailVerifiedAt: user.emailVerifiedAt,
+    passwordChangedAt: user.passwordChangedAt,
+    withdrawalLockedUntil: user.withdrawalLockedUntil,
   });
 
   if (!evaluation.allowed) {

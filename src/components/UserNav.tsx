@@ -55,6 +55,12 @@ export async function UserNav() {
           </span>
         )}
       </Link>
+      <Link
+        href="/bao-mat"
+        className="rounded-md px-3 py-1.5 font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+      >
+        Bảo mật
+      </Link>
       <span className="font-medium text-stone-700">{user.name}</span>
       <form action={logoutAction}>
         <button

@@ -27,6 +27,10 @@ function createFakeTx(
     accountCreatedAt?: Date;
     balance?: number;
     withdrawals?: FakeWithdrawal[];
+    status?: "ACTIVE" | "LOCKED" | "SUSPENDED";
+    emailVerifiedAt?: Date | null;
+    passwordChangedAt?: Date | null;
+    withdrawalLockedUntil?: Date | null;
   } = {},
 ) {
   const created: Record<string, unknown>[] = [];
@@ -38,7 +42,16 @@ function createFakeTx(
     user: {
       findUnique: async ({ where }: { where: { id: string } }) =>
         where.id === "user-1"
-          ? { createdAt: options.accountCreatedAt ?? new Date("2026-01-01T00:00:00Z") }
+          ? {
+              createdAt: options.accountCreatedAt ?? new Date("2026-01-01T00:00:00Z"),
+              status: options.status ?? "ACTIVE",
+              emailVerifiedAt:
+                options.emailVerifiedAt === undefined
+                  ? new Date("2026-01-01T00:00:00Z")
+                  : options.emailVerifiedAt,
+              passwordChangedAt: options.passwordChangedAt ?? null,
+              withdrawalLockedUntil: options.withdrawalLockedUntil ?? null,
+            }
           : null,
     },
     walletTransaction: {
@@ -241,5 +254,45 @@ describe("requestWithdrawal", () => {
       userId: "missing-user",
     });
     expect(result.ok).toBe(false);
+  });
+
+  it("từ chối khi chưa xác thực email", async () => {
+    const fake = createFakeTx({ balance: 100_000, emailVerifiedAt: null });
+    const result = await requestWithdrawal(fake.tx, input);
+    expect(result.ok).toBe(false);
+    if (!result.ok) expect(result.error).toContain("xác thực email");
+    expect(fake.created).toHaveLength(0);
+    expect(fake.ledger).toHaveLength(0);
+  });
+
+  it("từ chối khi tài khoản bị khóa hoặc tạm ngưng", async () => {
+    for (const status of ["LOCKED", "SUSPENDED"] as const) {
+      const fake = createFakeTx({ balance: 100_000, status });
+      const result = await requestWithdrawal(fake.tx, input);
+      expect(result.ok).toBe(false);
+      if (!result.ok) expect(result.error).toContain("bị khóa");
+      expect(fake.created).toHaveLength(0);
+    }
+  });
+
+  it("từ chối khi đang trong thời gian khóa rút tiền sau đổi mật khẩu", async () => {
+    const fake = createFakeTx({
+      balance: 100_000,
+      passwordChangedAt: new Date(now.getTime() - 60 * 60 * 1000),
+    });
+    const result = await requestWithdrawal(fake.tx, input);
+    expect(result.ok).toBe(false);
+    expect(fake.created).toHaveLength(0);
+    expect(fake.ledger).toHaveLength(0);
+  });
+
+  it("từ chối khi withdrawalLockedUntil còn hiệu lực", async () => {
+    const fake = createFakeTx({
+      balance: 100_000,
+      withdrawalLockedUntil: new Date(now.getTime() + 12 * 60 * 60 * 1000),
+    });
+    const result = await requestWithdrawal(fake.tx, input);
+    expect(result.ok).toBe(false);
+    expect(fake.created).toHaveLength(0);
   });
 });

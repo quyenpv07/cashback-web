@@ -8,6 +8,15 @@ import { transitionOrder } from "@/lib/order-state";
 import { getDb } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 import { transitionWithdrawal } from "@/lib/withdrawal-state";
+import { createAuthToken } from "@/lib/auth-tokens";
+import {
+  buildAppLink,
+  emailRecoveredAlertContent,
+  passwordResetEmailContent,
+  sendMail,
+} from "@/lib/mailer";
+import { errorMessage, logger } from "@/lib/logger";
+import { formatDateTime } from "@/lib/format";
 
 // Mọi action admin kiểm tra quyền ở server, không tin vào việc nút bị ẩn trên giao diện.
 async function assertAdmin(): Promise<{ id: string }> {
@@ -216,4 +225,255 @@ export async function adminSyncOrdersAction(): Promise<AdminSyncOrdersState> {
     flagged: result.flagged,
     total: result.total,
   };
+}
+
+// ---- Quản lý người dùng: khóa / mở khóa tài khoản ----
+
+const userActionSchema = z.object({
+  id: z.string().min(1),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Vui lòng nhập lý do (ít nhất 3 ký tự).")
+    .max(500, "Lý do tối đa 500 ký tự."),
+});
+
+export type AdminUserActionState = {
+  error?: string;
+  message?: string;
+};
+
+export async function lockUserAction(
+  _prevState: AdminUserActionState,
+  formData: FormData,
+): Promise<AdminUserActionState> {
+  const admin = await assertAdmin();
+  const parsed = userActionSchema.safeParse({
+    id: formData.get("id"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." };
+  }
+
+  const db = getDb();
+  const target = await db.user.findUnique({
+    where: { id: parsed.data.id },
+    select: { id: true, role: true, status: true, email: true },
+  });
+  if (!target) return { error: "Không tìm thấy người dùng." };
+  if (target.id === admin.id) {
+    return { error: "Bạn không thể tự khóa tài khoản của mình." };
+  }
+  if (target.role === "ADMIN") {
+    return { error: "Không thể khóa tài khoản quản trị viên khác." };
+  }
+  if (target.status === "LOCKED") {
+    return { message: "Tài khoản này đã bị khóa." };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: target.id },
+      data: { status: "LOCKED", lockedReason: parsed.data.reason },
+    });
+    await tx.session.deleteMany({ where: { userId: target.id } });
+    await recordAudit(
+      {
+        actorId: admin.id,
+        action: "ADMIN_USER_LOCKED",
+        targetType: "User",
+        targetId: target.id,
+        metadata: { email: target.email, reason: parsed.data.reason },
+      },
+      tx,
+    );
+  });
+
+  revalidatePath("/admin");
+  return { message: "Đã khóa tài khoản và đăng xuất mọi phiên đăng nhập." };
+}
+
+export async function unlockUserAction(
+  _prevState: AdminUserActionState,
+  formData: FormData,
+): Promise<AdminUserActionState> {
+  const admin = await assertAdmin();
+  const parsed = userActionSchema.safeParse({
+    id: formData.get("id"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." };
+  }
+
+  const db = getDb();
+  const target = await db.user.findUnique({
+    where: { id: parsed.data.id },
+    select: { id: true, status: true, email: true },
+  });
+  if (!target) return { error: "Không tìm thấy người dùng." };
+  if (target.status === "ACTIVE") {
+    return { message: "Tài khoản này đang hoạt động bình thường." };
+  }
+
+  await db.$transaction(async (tx) => {
+    await tx.user.update({
+      where: { id: target.id },
+      data: { status: "ACTIVE", lockedReason: null },
+    });
+    await recordAudit(
+      {
+        actorId: admin.id,
+        action: "ADMIN_USER_UNLOCKED",
+        targetType: "User",
+        targetId: target.id,
+        metadata: { email: target.email, reason: parsed.data.reason },
+      },
+      tx,
+    );
+  });
+
+  revalidatePath("/admin");
+  return { message: "Đã mở khóa tài khoản." };
+}
+
+// ---- Khôi phục email thủ công (manual KYC recovery) ----
+
+const emailRecoverySchema = z.object({
+  id: z.string().min(1),
+  newEmail: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Email mới không hợp lệ.")),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Vui lòng nhập lý do / mã ticket (ít nhất 3 ký tự).")
+    .max(500, "Lý do tối đa 500 ký tự."),
+});
+
+export async function recoverUserEmailAction(
+  _prevState: AdminUserActionState,
+  formData: FormData,
+): Promise<AdminUserActionState> {
+  const admin = await assertAdmin();
+  const parsed = emailRecoverySchema.safeParse({
+    id: formData.get("id"),
+    newEmail: formData.get("newEmail"),
+    reason: formData.get("reason"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? "Dữ liệu không hợp lệ." };
+  }
+
+  const db = getDb();
+  const target = await db.user.findUnique({
+    where: { id: parsed.data.id },
+    select: { id: true, email: true, name: true, status: true },
+  });
+  if (!target) return { error: "Không tìm thấy người dùng." };
+  if (target.email === parsed.data.newEmail) {
+    return { error: "Email mới phải khác email hiện tại." };
+  }
+
+  const existing = await db.user.findUnique({
+    where: { email: parsed.data.newEmail },
+    select: { id: true },
+  });
+  if (existing) {
+    return { error: "Email mới đã được sử dụng bởi tài khoản khác." };
+  }
+
+  const now = new Date();
+  const lockUntil = new Date(now.getTime() + 48 * 60 * 60 * 1000);
+  const oldEmail = target.email;
+
+  let resetToken: string;
+  try {
+    resetToken = await db.$transaction(async (tx) => {
+      await tx.user.update({
+        where: { id: target.id },
+        data: {
+          email: parsed.data.newEmail,
+          emailVerifiedAt: null,
+          withdrawalLockedUntil: lockUntil,
+        },
+      });
+
+      await tx.session.deleteMany({ where: { userId: target.id } });
+
+      const { token } = await createAuthToken(tx, {
+        userId: target.id,
+        type: "RESET_PASSWORD",
+        now,
+      });
+
+      await recordAudit(
+        {
+          actorId: admin.id,
+          action: "ADMIN_EMAIL_RECOVERED",
+          targetType: "User",
+          targetId: target.id,
+          metadata: {
+            oldEmail,
+            newEmail: parsed.data.newEmail,
+            reason: parsed.data.reason,
+          },
+        },
+        tx,
+      );
+
+      return token;
+    });
+  } catch (error) {
+    if (isUniqueViolation(error)) {
+      return { error: "Email mới đã được sử dụng bởi tài khoản khác." };
+    }
+    throw error;
+  }
+
+  const resetLink = buildAppLink(`/dat-lai-mat-khau?token=${resetToken}`);
+
+  // Gửi email đặt lại mật khẩu tới email mới.
+  try {
+    const content = passwordResetEmailContent({
+      name: target.name,
+      link: resetLink,
+    });
+    await sendMail({ to: parsed.data.newEmail, ...content });
+  } catch (error) {
+    logger.error("email_recovery_reset_mail_failed", {
+      error: errorMessage(error),
+    });
+  }
+
+  // Cảnh báo tới email cũ.
+  try {
+    const content = emailRecoveredAlertContent({
+      name: target.name,
+      newEmail: parsed.data.newEmail,
+      timeText: formatDateTime(now),
+    });
+    await sendMail({ to: oldEmail, ...content });
+  } catch (error) {
+    logger.error("email_recovery_alert_mail_failed", {
+      error: errorMessage(error),
+    });
+  }
+
+  revalidatePath("/admin");
+  return {
+    message: `Đã đổi email sang ${parsed.data.newEmail}, thu hồi mọi phiên đăng nhập, khóa rút tiền 48 giờ và gửi liên kết đặt lại mật khẩu.`,
+  };
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "code" in error &&
+    (error as { code?: unknown }).code === "P2002"
+  );
 }

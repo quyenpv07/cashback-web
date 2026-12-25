@@ -73,6 +73,11 @@ export function LoginForm() {
           Đăng ký
         </Link>
       </p>
+      <p className="text-center text-sm text-stone-500">
+        <Link href="/quen-mat-khau" className="text-orange-600 hover:underline">
+          Quên mật khẩu?
+        </Link>
+      </p>
     </form>
   );
 }

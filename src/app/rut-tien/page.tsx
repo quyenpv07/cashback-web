@@ -1,9 +1,14 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import { ResendVerificationButton } from "@/components/ResendVerificationButton";
 import { WithdrawalStatusBadge } from "@/components/WithdrawalStatusBadge";
 import { WithdrawForm } from "@/components/WithdrawForm";
 import { findBank } from "@/lib/banks";
 import { formatDateTime, formatVnd } from "@/lib/format";
+import {
+  evaluateWithdrawalCooldown,
+  formatUnlockTime,
+} from "@/lib/fraud-rules";
 import { getDb } from "@/lib/prisma";
 import { sortSavedAccounts } from "@/lib/saved-banks";
 import { requireUser } from "@/lib/session";
@@ -47,6 +52,12 @@ export default async function WithdrawPage() {
     }),
   ]);
   const savedAccounts = sortSavedAccounts(savedBankAccounts);
+  const emailVerified = Boolean(user.emailVerifiedAt);
+  const cooldown = evaluateWithdrawalCooldown({
+    now: new Date(),
+    withdrawalLockedUntil: user.withdrawalLockedUntil,
+    passwordChangedAt: user.passwordChangedAt,
+  });
 
   return (
     <div className="space-y-6">
@@ -56,6 +67,34 @@ export default async function WithdrawPage() {
           Gửi yêu cầu rút số dư về ngân hàng. Hệ thống tạo mã QR để chuyển khoản.
         </p>
       </div>
+
+      {!emailVerified && (
+        <section className="space-y-3 rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <p className="text-sm font-medium text-amber-900">
+            Bạn cần xác thực email trước khi rút tiền.
+          </p>
+          <p className="text-sm text-amber-800">
+            Chúng tôi đã gửi liên kết xác thực tới email đăng ký của bạn. Kiểm
+            tra hộp thư (kể cả thư rác) hoặc gửi lại email xác thực bên dưới.
+          </p>
+          <ResendVerificationButton />
+        </section>
+      )}
+
+      {!cooldown.allowed && (
+        <section className="space-y-1 rounded-xl border border-amber-200 bg-amber-50 p-5">
+          <p className="text-sm font-medium text-amber-900">
+            Chức năng rút tiền đang tạm khóa.
+          </p>
+          <p className="text-sm text-amber-800">
+            {cooldown.error} Thời điểm mở khóa:{" "}
+            <span className="font-semibold">
+              {formatUnlockTime(cooldown.unlockAt)}
+            </span>
+            .
+          </p>
+        </section>
+      )}
 
       <div className="rounded-xl border border-stone-200 bg-white p-5">
         <p className="text-sm text-stone-500">Số dư khả dụng</p>

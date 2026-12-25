@@ -50,6 +50,37 @@ export const loginSchema = z.object({
   password: z.string().min(1, "Vui lòng nhập mật khẩu."),
 });
 
+export const newPasswordSchema = z
+  .string()
+  .min(8, "Mật khẩu cần ít nhất 8 ký tự.")
+  .max(100, "Mật khẩu tối đa 100 ký tự.");
+
+export const forgotPasswordSchema = z.object({
+  email: z
+    .string()
+    .trim()
+    .toLowerCase()
+    .pipe(z.email("Email không hợp lệ.")),
+});
+
+export const resetPasswordSchema = z.object({
+  token: z.string().trim().min(1, "Liên kết không hợp lệ."),
+  password: newPasswordSchema,
+  confirmPassword: z.string().min(1, "Vui lòng nhập lại mật khẩu."),
+}).refine((data) => data.password === data.confirmPassword, {
+  message: "Mật khẩu nhập lại không khớp.",
+  path: ["confirmPassword"],
+});
+
+export const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Vui lòng nhập mật khẩu hiện tại."),
+  newPassword: newPasswordSchema,
+  confirmPassword: z.string().min(1, "Vui lòng nhập lại mật khẩu mới."),
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "Mật khẩu nhập lại không khớp.",
+  path: ["confirmPassword"],
+});
+
 const bankAccountFields = {
   bankCode: z
     .string()
@@ -94,5 +125,6 @@ export type FieldErrors = Record<string, string[] | undefined>;
 
 export type ActionState = {
   error?: string;
+  message?: string;
   fieldErrors?: FieldErrors;
 };

@@ -15,6 +15,17 @@ enum Role {
   ADMIN
 }
 
+enum UserStatus {
+  ACTIVE
+  LOCKED
+  SUSPENDED
+}
+
+enum AuthTokenType {
+  VERIFY_EMAIL
+  RESET_PASSWORD
+}
+
 enum FraudAlertStatus {
   OPEN
   RESOLVED
@@ -58,18 +69,24 @@ enum SyncRunStatus {
 }
 
 model User {
-  id                 String    @id @default(cuid())
-  email              String    @unique
-  name               String
-  passwordHash       String
-  role               Role      @default(USER)
-  createdAt          DateTime  @default(now())
-  updatedAt          DateTime  @updatedAt
-  lastViewedOrdersAt DateTime?
-  termsAcceptedAt    DateTime?
-  termsVersion       String?
+  id                   String     @id @default(cuid())
+  email                String     @unique
+  name                 String
+  passwordHash         String
+  role                 Role       @default(USER)
+  status               UserStatus @default(ACTIVE)
+  lockedReason         String?
+  emailVerifiedAt      DateTime?
+  passwordChangedAt    DateTime?
+  withdrawalLockedUntil DateTime?
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
+  lastViewedOrdersAt   DateTime?
+  termsAcceptedAt      DateTime?
+  termsVersion         String?
 
   sessions           Session[]
+  authTokens         AuthToken[]
   links              Link[]
   orders             Order[]
   walletTransactions WalletTransaction[]
@@ -82,15 +99,33 @@ model User {
 
 // Phiên đăng nhập. Chỉ lưu hash của token, không lưu token gốc.
 model Session {
-  id        String   @id @default(cuid())
-  tokenHash String   @unique
-  userId    String
-  expiresAt DateTime
-  createdAt DateTime @default(now())
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  ipAddress  String?
+  userAgent  String?
+  lastUsedAt DateTime @default(now())
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
+}
+
+// Token xác thực email / đặt lại mật khẩu. Chỉ lưu hash SHA-256, dùng một lần.
+model AuthToken {
+  id        String        @id @default(cuid())
+  userId    String
+  type      AuthTokenType
+  tokenHash String        @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime      @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, type, usedAt])
 }
 
 model Link {
