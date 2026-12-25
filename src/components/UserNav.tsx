@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { logoutAction } from "@/app/auth-actions";
+import { IconBell, IconLogout, IconShield } from "@/components/icons";
 import { getDb } from "@/lib/prisma";
 import { getCurrentUser } from "@/lib/session";
 
@@ -10,18 +11,17 @@ export async function UserNav() {
 
   if (!user) {
     return (
-      <div className="ml-auto flex items-center gap-2 text-sm">
+      <div className="ml-auto flex items-center gap-2">
         <Link
-          href="/dang-nhap"
-          className="rounded-md px-3 py-1.5 font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+          href="/thong-bao"
+          aria-label="Thông báo"
+          title="Thông báo"
+          className="relative flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-line/25 bg-paper text-ink transition-colors hover:bg-cream"
         >
-          Đăng nhập
+          <IconBell className="h-5 w-5" />
         </Link>
-        <Link
-          href="/dang-ky"
-          className="rounded-md bg-orange-600 px-3 py-1.5 font-semibold text-white hover:bg-orange-700"
-        >
-          Đăng ký
+        <Link href="/dang-nhap" className="btn-primary !min-h-[44px] !px-4 !py-2 text-sm">
+          Đăng nhập
         </Link>
       </div>
     );
@@ -32,24 +32,31 @@ export async function UserNav() {
   });
 
   return (
-    <div className="ml-auto flex items-center gap-3 text-sm">
+    <div className="ml-auto flex items-center gap-1.5">
       {user.role === "ADMIN" && (
         <Link
           href="/admin"
-          className="rounded-md px-3 py-1.5 font-medium text-orange-700 hover:bg-orange-50"
+          title="Trang quản trị"
+          className="pill min-h-[44px] border-[1.5px] border-line bg-gold px-3 text-ink"
         >
-          Admin
+          Quản trị
         </Link>
       )}
       <Link
         href="/thong-bao"
-        className="relative rounded-md px-3 py-1.5 font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+        aria-label={
+          unreadCount > 0
+            ? `Thông báo, ${unreadCount} chưa đọc`
+            : "Thông báo"
+        }
+        title="Thông báo"
+        className="relative flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-line/25 bg-paper text-ink transition-colors hover:bg-cream"
       >
-        Thông báo
+        <IconBell className="h-5 w-5" />
         {unreadCount > 0 && (
           <span
-            aria-label={`${unreadCount} thông báo chưa đọc`}
-            className="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-orange-600 px-1.5 py-0.5 text-xs font-semibold leading-none text-white"
+            aria-hidden="true"
+            className="absolute -right-0.5 -top-0.5 flex h-5 min-w-5 items-center justify-center rounded-full border border-paper bg-brand px-1 text-[11px] font-bold leading-none text-white"
           >
             {unreadCount > 99 ? "99+" : unreadCount}
           </span>
@@ -57,17 +64,20 @@ export async function UserNav() {
       </Link>
       <Link
         href="/bao-mat"
-        className="rounded-md px-3 py-1.5 font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+        aria-label="Bảo mật tài khoản"
+        title="Bảo mật tài khoản"
+        className="flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-line/25 bg-paper text-ink transition-colors hover:bg-cream"
       >
-        Bảo mật
+        <IconShield className="h-5 w-5" />
       </Link>
-      <span className="font-medium text-stone-700">{user.name}</span>
-      <form action={logoutAction}>
+      <form action={logoutAction} className="hidden sm:block">
         <button
           type="submit"
-          className="rounded-md px-3 py-1.5 font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900"
+          aria-label="Đăng xuất"
+          title={`Đăng xuất (${user.name})`}
+          className="flex h-11 w-11 items-center justify-center rounded-full border-[1.5px] border-line/25 bg-paper text-ink-soft transition-colors hover:bg-cream hover:text-ink"
         >
-          Đăng xuất
+          <IconLogout className="h-5 w-5" />
         </button>
       </form>
     </div>

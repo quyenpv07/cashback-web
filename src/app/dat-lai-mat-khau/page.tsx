@@ -19,24 +19,26 @@ export default async function ResetPasswordPage({
   const token = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
 
   return (
-    <div className="mx-auto max-w-sm space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Đặt lại mật khẩu</h1>
-        <p className="mt-1 text-stone-600">
+    <div className="mx-auto max-w-sm space-y-5">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-black tracking-tight text-ink">
+          Đặt lại mật khẩu
+        </h1>
+        <p className="text-sm text-ink-soft">
           Nhập mật khẩu mới cho tài khoản của bạn.
         </p>
       </div>
-      <div className="rounded-xl border border-stone-200 bg-white p-6">
+      <div className="card p-5 sm:p-6">
         {token ? (
           <ResetPasswordForm token={token} />
         ) : (
           <div className="space-y-4">
-            <p role="alert" className="text-sm text-red-700">
+            <p role="alert" className="alert-error">
               Liên kết đặt lại mật khẩu không hợp lệ.
             </p>
             <Link
               href="/quen-mat-khau"
-              className="text-sm text-orange-600 underline"
+              className="inline-flex min-h-[44px] items-center text-sm font-bold text-brand underline underline-offset-4"
             >
               Yêu cầu liên kết mới
             </Link>

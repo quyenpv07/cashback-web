@@ -35,18 +35,21 @@ export function VerifyEmailClient({ token }: { token: string }) {
   }, [token]);
 
   if (state.kind === "loading") {
-    return <p className="text-sm text-stone-600">Đang xác thực email...</p>;
+    return <p className="text-sm text-ink-soft">Đang xác thực email...</p>;
   }
 
   if (state.kind === "error") {
     return (
       <div className="space-y-4">
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="alert-error">
           {state.error}
         </p>
-        <p className="text-sm text-stone-600">
+        <p className="text-sm text-ink-soft">
           Bạn có thể yêu cầu gửi lại liên kết xác thực ở trang{" "}
-          <Link href="/bao-mat" className="text-orange-600 underline">
+          <Link
+            href="/bao-mat"
+            className="font-bold text-brand underline underline-offset-4"
+          >
             Bảo mật tài khoản
           </Link>{" "}
           hoặc dùng biểu mẫu gửi lại bên dưới.
@@ -57,15 +60,12 @@ export function VerifyEmailClient({ token }: { token: string }) {
 
   return (
     <div className="space-y-4">
-      <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-900">
+      <p className="alert-success">
         {state.alreadyVerified
           ? "Email của bạn đã được xác thực trước đó."
           : "Xác thực email thành công. Bạn đã có thể rút tiền."}
       </p>
-      <Link
-        href="/rut-tien"
-        className="inline-block rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white hover:bg-orange-700"
-      >
+      <Link href="/rut-tien" className="btn-primary w-full sm:w-auto">
         Đến trang rút tiền
       </Link>
     </div>

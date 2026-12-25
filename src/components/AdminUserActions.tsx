@@ -45,30 +45,33 @@ export function AdminUserActions({ user }: { user: AdminUserRow }) {
   const isLocked = user.status === "LOCKED";
 
   return (
-    <li className="rounded-xl border border-stone-200 bg-white p-5">
+    <li className="card p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="font-semibold text-stone-800">
+          <p className="font-extrabold text-ink">
             {user.name}{" "}
-            <span className="ml-1 rounded bg-stone-100 px-2 py-0.5 text-xs font-medium text-stone-700">
+            <span className="pill ml-1 border-[1.5px] border-line/20 bg-cream text-ink-soft">
               {STATUS_LABELS[user.status] ?? user.status}
             </span>
           </p>
-          <p className="break-all text-sm text-stone-600">{user.email}</p>
-          <p className="text-xs text-stone-500">
+          <p className="break-all text-sm text-ink-soft">{user.email}</p>
+          <p className="text-xs text-ink-soft">
             Email: {user.emailVerifiedAt ? "đã xác thực" : "chưa xác thực"}
             {user.lockedReason ? ` · Lý do khóa: ${user.lockedReason}` : ""}
           </p>
         </div>
       </div>
 
-      <div className="mt-4 space-y-3 border-t border-stone-100 pt-4">
-        <form action={isLocked ? unlockAction : lockAction} className="flex flex-wrap items-end gap-2">
+      <div className="dashed-divider mt-4 space-y-3 pt-4">
+        <form
+          action={isLocked ? unlockAction : lockAction}
+          className="flex flex-col gap-2 sm:flex-row sm:items-end"
+        >
           <input type="hidden" name="id" value={user.id} />
           <div className="min-w-0 flex-1">
             <label
               htmlFor={`reason-${user.id}`}
-              className="mb-1 block text-xs font-medium text-stone-500"
+              className="mb-1 block text-xs font-bold text-ink-soft"
             >
               {isLocked ? "Lý do mở khóa" : "Lý do khóa"}
             </label>
@@ -77,7 +80,7 @@ export function AdminUserActions({ user }: { user: AdminUserRow }) {
               name="reason"
               type="text"
               placeholder="Nhập lý do..."
-              className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+              className="field"
             />
           </div>
           <button
@@ -85,8 +88,8 @@ export function AdminUserActions({ user }: { user: AdminUserRow }) {
             disabled={isLocked ? unlockPending : lockPending}
             className={
               isLocked
-                ? "rounded-lg bg-green-600 px-3 py-2 text-sm font-semibold text-white hover:bg-green-700 disabled:opacity-60"
-                : "rounded-lg border border-red-300 bg-white px-3 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-60"
+                ? "btn-primary !px-4 text-sm disabled:opacity-60"
+                : "btn-danger text-sm"
             }
           >
             {isLocked
@@ -100,38 +103,48 @@ export function AdminUserActions({ user }: { user: AdminUserRow }) {
         </form>
 
         {isLocked && lockState.error && (
-          <p className="text-sm text-red-600">{lockState.error}</p>
+          <p className="text-sm font-semibold text-red-700">
+            {lockState.error}
+          </p>
         )}
         {isLocked && unlockState.error && (
-          <p className="text-sm text-red-600">{unlockState.error}</p>
+          <p className="text-sm font-semibold text-red-700">
+            {unlockState.error}
+          </p>
         )}
         {!isLocked && lockState.error && (
-          <p className="text-sm text-red-600">{lockState.error}</p>
+          <p className="text-sm font-semibold text-red-700">
+            {lockState.error}
+          </p>
         )}
         {!isLocked && lockState.message && (
-          <p className="text-sm text-green-700">{lockState.message}</p>
+          <p className="text-sm font-semibold text-[#166534]">
+            {lockState.message}
+          </p>
         )}
         {isLocked && unlockState.message && (
-          <p className="text-sm text-green-700">{unlockState.message}</p>
+          <p className="text-sm font-semibold text-[#166534]">
+            {unlockState.message}
+          </p>
         )}
 
         <div>
           <button
             type="button"
             onClick={() => setShowRecover((value) => !value)}
-            className="text-sm font-medium text-orange-700 hover:underline"
+            className="inline-flex min-h-[44px] items-center text-sm font-bold text-brand underline-offset-4 hover:underline"
           >
             {showRecover ? "Ẩn khôi phục email" : "Khôi phục email thủ công"}
           </button>
 
           {showRecover && (
-            <form action={recoverAction} className="mt-3 space-y-2">
+            <form action={recoverAction} className="mt-2 space-y-2">
               <input type="hidden" name="id" value={user.id} />
               <div className="grid gap-2 sm:grid-cols-2">
                 <div>
                   <label
                     htmlFor={`newEmail-${user.id}`}
-                    className="mb-1 block text-xs font-medium text-stone-500"
+                    className="mb-1 block text-xs font-bold text-ink-soft"
                   >
                     Email mới
                   </label>
@@ -140,13 +153,13 @@ export function AdminUserActions({ user }: { user: AdminUserRow }) {
                     name="newEmail"
                     type="email"
                     placeholder="email-moi@example.com"
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                    className="field"
                   />
                 </div>
                 <div>
                   <label
                     htmlFor={`recoverReason-${user.id}`}
-                    className="mb-1 block text-xs font-medium text-stone-500"
+                    className="mb-1 block text-xs font-bold text-ink-soft"
                   >
                     Lý do / mã ticket
                   </label>
@@ -155,22 +168,26 @@ export function AdminUserActions({ user }: { user: AdminUserRow }) {
                     name="reason"
                     type="text"
                     placeholder="Ví dụ: Ticket #123"
-                    className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                    className="field"
                   />
                 </div>
               </div>
               <button
                 type="submit"
                 disabled={recoverPending}
-                className="rounded-lg bg-orange-600 px-3 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-60"
+                className="btn-primary !px-4 text-sm"
               >
                 {recoverPending ? "Đang xử lý..." : "Xác nhận khôi phục email"}
               </button>
               {recoverState.error && (
-                <p className="text-sm text-red-600">{recoverState.error}</p>
+                <p className="text-sm font-semibold text-red-700">
+                  {recoverState.error}
+                </p>
               )}
               {recoverState.message && (
-                <p className="text-sm text-green-700">{recoverState.message}</p>
+                <p className="text-sm font-semibold text-[#166534]">
+                  {recoverState.message}
+                </p>
               )}
             </form>
           )}

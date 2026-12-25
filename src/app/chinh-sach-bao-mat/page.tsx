@@ -56,24 +56,26 @@ const sections = [
 
 export default function PrivacyPolicyPage() {
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-2xl font-bold">Chính sách bảo mật</h1>
-        <p className="mt-1 text-stone-600">
-          Cách chúng tôi thu thập, sử dụng và bảo vệ dữ liệu của bạn. Nội dung là
-          bản nháp và cần được rà soát pháp lý trước khi mở công khai.
+        <h1 className="text-2xl font-black tracking-tight text-ink">
+          Chính sách bảo mật
+        </h1>
+        <p className="mt-1 text-sm text-ink-soft">
+          Cách chúng tôi thu thập, sử dụng và bảo vệ dữ liệu của bạn. Nội dung
+          là bản nháp và cần được rà soát pháp lý trước khi mở công khai.
         </p>
       </div>
 
-      <div className="space-y-4">
+      <div className="space-y-3">
         {sections.map((section) => (
-          <section
-            key={section.title}
-            className="rounded-xl border border-stone-200 bg-white p-5"
-          >
-            <h2 className="font-semibold">{section.title}</h2>
+          <section key={section.title} className="card p-4 sm:p-5">
+            <h2 className="text-base font-extrabold text-ink">{section.title}</h2>
             {section.body.map((paragraph) => (
-              <p key={paragraph} className="mt-2 text-sm leading-relaxed text-stone-600">
+              <p
+                key={paragraph}
+                className="mt-2 text-sm leading-relaxed text-ink-soft"
+              >
                 {paragraph}
               </p>
             ))}

@@ -8,16 +8,16 @@ export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
 };
 
 const ORDER_STATUS_STYLES: Record<OrderStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  APPROVED: "bg-blue-100 text-blue-800",
-  REJECTED: "bg-red-100 text-red-700",
-  PAID: "bg-green-100 text-green-800",
+  PENDING: "bg-[#FEF3C7] text-[#92400E]",
+  APPROVED: "bg-[#DBEAFE] text-[#1E40AF]",
+  REJECTED: "bg-[#FEE2E2] text-[#B91C1C]",
+  PAID: "bg-[#DCFCE7] text-[#166534]",
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
   return (
     <span
-      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${ORDER_STATUS_STYLES[status]}`}
+      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${ORDER_STATUS_STYLES[status]}`}
     >
       {ORDER_STATUS_LABELS[status]}
     </span>

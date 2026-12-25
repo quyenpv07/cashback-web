@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OrderStatusBadge } from "@/components/OrderStatusBadge";
 import { SyncOrdersButton } from "@/components/SyncOrdersButton";
+import { IconBox } from "@/components/icons";
 import { isMockAffiliateProvider } from "@/lib/affiliate";
 import { formatDateTime, formatVnd } from "@/lib/format";
 import { markOrdersViewed } from "@/lib/order-activity";
@@ -82,26 +83,29 @@ export default async function OrdersPage({
   await markOrdersViewed(db, user.id);
 
   const showManualSync = isMockAffiliateProvider();
-  const hasFilter = Boolean(query.q) || query.platform !== "ALL" || query.status !== "ALL";
+  const hasFilter =
+    Boolean(query.q) || query.platform !== "ALL" || query.status !== "ALL";
   const current = { ...query, page };
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+    <div className="space-y-5">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Đơn hàng</h1>
-          <p className="mt-1 text-stone-600">
+          <h1 className="text-2xl font-black tracking-tight text-ink">
+            Đơn hàng
+          </h1>
+          <p className="mt-1 text-sm text-ink-soft">
             Các đơn ghi nhận từ link hoàn tiền của bạn.
           </p>
         </div>
         {showManualSync && <SyncOrdersButton />}
       </div>
 
-      <div className="rounded-lg border border-stone-200 bg-white px-4 py-3 text-sm text-stone-600">
+      <p className="rounded-2xl border-[1.5px] border-line/20 bg-paper px-4 py-3 text-sm text-ink-soft">
         {lastSync ? (
           <>
             Lần đồng bộ thành công gần nhất:{" "}
-            <span className="font-medium text-stone-800">
+            <span className="font-bold text-ink">
               {formatDateTime(lastSync.finishedAt)}
             </span>{" "}
             (nhà cung cấp {lastSync.provider})
@@ -109,16 +113,19 @@ export default async function OrdersPage({
         ) : (
           "Chưa có lần đồng bộ thành công nào."
         )}
-      </div>
+      </p>
 
       <form
         method="get"
         action="/don-hang"
-        className="flex flex-col gap-3 rounded-xl border border-stone-200 bg-white p-4 sm:flex-row sm:items-end"
+        className="card flex flex-col gap-3 p-4 sm:flex-row sm:flex-wrap sm:items-end"
       >
-        <div className="flex-1">
-          <label htmlFor="order-q" className="mb-1 block text-xs font-medium text-stone-500">
-            Tìm kiếm theo tên sản phẩm, tên shop hoặc mã đơn
+        <div className="w-full sm:min-w-[220px] sm:flex-1">
+          <label
+            htmlFor="order-q"
+            className="mb-1 block text-xs font-bold text-ink-soft"
+          >
+            Tìm theo tên sản phẩm, shop hoặc mã đơn
           </label>
           <input
             id="order-q"
@@ -126,19 +133,22 @@ export default async function OrdersPage({
             type="search"
             defaultValue={query.q}
             placeholder="Ví dụ: áo thun, Shop A, 2612..."
-            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+            className="field"
           />
         </div>
 
-        <div>
-          <label htmlFor="order-platform" className="mb-1 block text-xs font-medium text-stone-500">
+        <div className="w-full sm:w-40">
+          <label
+            htmlFor="order-platform"
+            className="mb-1 block text-xs font-bold text-ink-soft"
+          >
             Sàn
           </label>
           <select
             id="order-platform"
             name="platform"
             defaultValue={query.platform}
-            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 sm:w-40"
+            className="field"
           >
             {PLATFORM_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -148,15 +158,18 @@ export default async function OrdersPage({
           </select>
         </div>
 
-        <div>
-          <label htmlFor="order-status" className="mb-1 block text-xs font-medium text-stone-500">
+        <div className="w-full sm:w-44">
+          <label
+            htmlFor="order-status"
+            className="mb-1 block text-xs font-bold text-ink-soft"
+          >
             Trạng thái
           </label>
           <select
             id="order-status"
             name="status"
             defaultValue={query.status}
-            className="w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 sm:w-44"
+            className="field"
           >
             {STATUS_OPTIONS.map((option) => (
               <option key={option.value} value={option.value}>
@@ -167,24 +180,18 @@ export default async function OrdersPage({
         </div>
 
         <div className="flex gap-2">
-          <button
-            type="submit"
-            className="rounded-lg bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700"
-          >
+          <button type="submit" className="btn-primary flex-1 !px-5 sm:flex-none">
             Lọc
           </button>
           {hasFilter && (
-            <Link
-              href="/don-hang"
-              className="rounded-lg border border-stone-300 px-4 py-2 text-sm font-medium text-stone-700 hover:bg-stone-50"
-            >
+            <Link href="/don-hang" className="btn-secondary flex-1 !px-4 sm:flex-none">
               Xóa lọc
             </Link>
           )}
         </div>
       </form>
 
-      <p className="text-sm text-stone-500">
+      <p className="text-sm text-ink-soft">
         {total === 0
           ? hasFilter
             ? "Không tìm thấy đơn hàng phù hợp."
@@ -196,15 +203,20 @@ export default async function OrdersPage({
       </p>
 
       {orders.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center text-stone-500">
+        <div className="rounded-2xl border-[1.5px] border-dashed border-line/30 bg-paper p-8 text-center text-sm text-ink-soft">
+          <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border-[1.5px] border-line bg-gold/70 text-ink">
+            <IconBox className="h-5 w-5" />
+          </span>
           {hasFilter ? (
             <>
-              <p>Không có đơn hàng nào khớp bộ lọc.</p>
-              <p className="mt-1 text-sm">
+              <p className="font-bold text-ink">
+                Không có đơn hàng nào khớp bộ lọc.
+              </p>
+              <p className="mt-1">
                 Thử{" "}
                 <Link
                   href="/don-hang"
-                  className="text-orange-600 underline hover:text-orange-700"
+                  className="font-bold text-brand underline underline-offset-4"
                 >
                   xóa bộ lọc
                 </Link>{" "}
@@ -213,12 +225,12 @@ export default async function OrdersPage({
             </>
           ) : (
             <>
-              <p>Chưa có đơn hàng nào.</p>
-              <p className="mt-1 text-sm">
+              <p className="font-bold text-ink">Chưa có đơn hàng nào.</p>
+              <p className="mt-1">
                 Hãy{" "}
                 <Link
                   href="/"
-                  className="text-orange-600 underline hover:text-orange-700"
+                  className="font-bold text-brand underline underline-offset-4"
                 >
                   tạo link hoàn tiền
                 </Link>{" "}
@@ -231,46 +243,48 @@ export default async function OrdersPage({
         <ul className="space-y-3">
           {orders.map((order) => {
             const shopLabel = order.shopName?.trim() || order.providerOrderId;
-            const productLabel = order.productName?.trim() || "Chưa có tên sản phẩm";
+            const productLabel =
+              order.productName?.trim() || "Chưa có tên sản phẩm";
             return (
-              <li
-                key={order.id}
-                className="rounded-xl border border-stone-200 bg-white p-5"
-              >
-                <div className="flex flex-wrap items-start justify-between gap-3">
+              <li key={order.id} className="card p-4">
+                <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="font-semibold">
+                      <span className="text-sm font-extrabold text-ink">
                         {PLATFORM_LABELS[order.platform]}
                       </span>
                       <OrderStatusBadge status={order.status} />
                     </div>
-                    <p className="font-medium text-stone-800">{productLabel}</p>
-                    <p className="text-xs text-stone-500">Shop: {shopLabel}</p>
-                    <p className="break-all font-mono text-xs text-stone-500">
+                    <p className="break-words text-sm font-bold text-ink">
+                      {productLabel}
+                    </p>
+                    <p className="text-xs text-ink-soft">Shop: {shopLabel}</p>
+                    <p className="break-all font-mono text-xs text-ink-soft">
                       Mã đơn: {order.providerOrderId}
                     </p>
-                    <p className="text-xs text-stone-500">
+                    <p className="text-xs text-ink-soft">
                       {formatDateTime(order.createdAt)}
                     </p>
                   </div>
 
-                  <div className="text-right">
-                    <p className="text-xs text-stone-500">Hoàn dự kiến</p>
-                    <p className="text-lg font-bold text-orange-600">
+                  <div className="shrink-0 text-right">
+                    <p className="text-xs text-ink-soft">Hoàn dự kiến</p>
+                    <p className="text-lg font-extrabold text-brand">
                       {formatVnd(order.cashbackAmount)}
                     </p>
                   </div>
                 </div>
 
-                <dl className="mt-4 grid grid-cols-2 gap-3 border-t border-stone-100 pt-3 text-sm">
+                <dl className="dashed-divider mt-3 grid grid-cols-2 gap-3 pt-3 text-sm">
                   <div>
-                    <dt className="text-xs text-stone-500">Giá trị đơn</dt>
-                    <dd className="font-medium">{formatVnd(order.orderAmount)}</dd>
+                    <dt className="text-xs text-ink-soft">Giá trị đơn</dt>
+                    <dd className="font-bold text-ink">
+                      {formatVnd(order.orderAmount)}
+                    </dd>
                   </div>
                   <div>
-                    <dt className="text-xs text-stone-500">Hoa hồng sàn trả</dt>
-                    <dd className="font-medium">
+                    <dt className="text-xs text-ink-soft">Hoa hồng sàn trả</dt>
+                    <dd className="font-bold text-ink">
                       {formatVnd(order.commissionAmount)}
                     </dd>
                   </div>
@@ -284,34 +298,34 @@ export default async function OrdersPage({
       {total > 0 && (
         <nav
           aria-label="Phân trang đơn hàng"
-          className="flex items-center justify-between gap-3 text-sm"
+          className="flex items-center justify-between gap-2 text-sm"
         >
           {page > 1 ? (
             <Link
               href={buildOrdersHref(current, page - 1)}
-              className="rounded-lg border border-stone-300 bg-white px-4 py-2 font-medium text-stone-700 hover:bg-stone-50"
+              className="btn-secondary !px-3.5 text-sm"
             >
               ← Trang trước
             </Link>
           ) : (
-            <span className="rounded-lg border border-stone-200 px-4 py-2 text-stone-400">
+            <span className="btn-secondary pointer-events-none !px-3.5 text-sm opacity-40">
               ← Trang trước
             </span>
           )}
 
-          <span className="text-stone-500">
+          <span className="text-ink-soft">
             Trang {page} / {pageCount}
           </span>
 
           {page < pageCount ? (
             <Link
               href={buildOrdersHref(current, page + 1)}
-              className="rounded-lg border border-stone-300 bg-white px-4 py-2 font-medium text-stone-700 hover:bg-stone-50"
+              className="btn-secondary !px-3.5 text-sm"
             >
               Trang sau →
             </Link>
           ) : (
-            <span className="rounded-lg border border-stone-200 px-4 py-2 text-stone-400">
+            <span className="btn-secondary pointer-events-none !px-3.5 text-sm opacity-40">
               Trang sau →
             </span>
           )}

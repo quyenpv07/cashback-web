@@ -1,6 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import {
+  MonthlyChart,
+  ReceiptCard,
+  StatusBreakdown,
+  WalletHero,
+  type BreakdownRow,
+  type MonthlyPoint,
+} from "@/components/ThuChiWidgets";
+import {
   buildPeriodAnalytics,
   buildWalletOverview,
   parseRange,
@@ -42,6 +50,35 @@ const RANGE_OPTIONS: { value: AnalyticsRange; label: string }[] = [
 
 const TAB_OPTIONS: WalletTab[] = ["all", "order", "withdrawal"];
 
+const RANGE_CAPTIONS: Record<AnalyticsRange, string> = {
+  day: "Từ 0h đến 24h theo giờ Việt Nam",
+  month: "Từ ngày 1 đến cuối tháng",
+  year: "Từ tháng 1 đến tháng 12",
+};
+
+const TIPS = [
+  {
+    title: "Dọn giỏ trước",
+    body: "Món nào sẵn trong giỏ từ trước thì có thể không tính tiền hoàn link mới. Xoá đi, mở link rồi mới thêm lại.",
+  },
+  {
+    title: "Đổi link rồi mới mua",
+    body: "Dán link sản phẩm vào CashBack Web, bấm lấy link hoàn tiền rồi đặt. Mua trước, bấm sau là không được hoàn.",
+  },
+  {
+    title: "Mở bằng Safari hoặc Chrome",
+    body: "Đừng mở link ngay trong Zalo, Messenger hay Facebook. Copy link rồi mở bằng trình duyệt điện thoại.",
+  },
+  {
+    title: "Đặt luôn, đừng ghé Live/Video",
+    body: "Shopee tính đơn cho link bấm gần nhất, kể cả quảng cáo hay link bạn bè gửi.",
+  },
+  {
+    title: "Cùng một máy, một tài khoản",
+    body: "Link và đặt hàng trên cùng máy, cùng tài khoản Shopee.",
+  },
+] as const;
+
 function firstValue(value: string | string[] | undefined): string | undefined {
   if (Array.isArray(value)) return value[0];
   return value;
@@ -68,7 +105,9 @@ export default async function TransactionsPage({
   const params = await searchParams;
   const range = parseRange(firstValue(params.range));
   const tab = parseWalletTab(firstValue(params.tab));
-  const period = resolvePeriod(range, firstValue(params.date), new Date());
+  const now = new Date();
+  const period = resolvePeriod(range, firstValue(params.date), now);
+  const yearPeriod = resolvePeriod("year", period.dateParam, now);
 
   const db = getDb();
   const tabTypes = walletTabTypes(tab);
@@ -119,237 +158,261 @@ export default async function TransactionsPage({
     totalPaidOut: paidOutAgg._sum.amount ?? 0,
   });
   const analytics = buildPeriodAnalytics(allOrders, period);
+  const yearAnalytics = buildPeriodAnalytics(allOrders, yearPeriod);
+
+  // Ba nhóm tiền hoàn: đã về ví (đơn đã duyệt/đã chi trả), chờ duyệt (đơn chờ xác nhận),
+  // đang xử lý (đơn chưa giao xong, có thể còn hủy).
+  const approvedTotal = yearAnalytics.series.reduce(
+    (sum, point) => sum + point.approved,
+    0,
+  );
+  const pendingTotal = yearAnalytics.series.reduce(
+    (sum, point) => sum + point.pending,
+    0,
+  );
+  const cashbackTotal = approvedTotal + pendingTotal;
+
+  const breakdownRows: BreakdownRow[] = [
+    {
+      key: "wallet",
+      label: "Đã về ví · rút được ngay",
+      hint: "Tiền hoàn đã cộng vào số dư khả dụng",
+      amount: approvedTotal,
+    },
+    {
+      key: "pending",
+      label: "Chờ duyệt · chờ sàn đối soát",
+      hint: "Đơn đã ghi nhận, chưa cộng vào ví",
+      amount: pendingTotal,
+    },
+    {
+      key: "processing",
+      label: "Đang xử lý · chưa giao xong",
+      hint: "Đơn còn đang giao, có thể bị huỷ",
+      amount: Math.max(0, cashbackTotal - approvedTotal - pendingTotal),
+    },
+  ];
+
+  const monthlyPoints: MonthlyPoint[] = yearAnalytics.series.map((point) => ({
+    label: point.label,
+    spent: point.spent,
+    cashback: point.cashback,
+    approved: point.approved,
+    pending: point.pending,
+  }));
 
   return (
-    <div className="space-y-8">
-      <div>
-        <h1 className="text-2xl font-bold">Lịch sử thu chi</h1>
-        <p className="mt-1 text-stone-600">
-          Mọi lần tiền vào và tiền ra của ví.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <h1 className="sr-only">Lịch sử thu chi</h1>
 
-      <section className="space-y-3">
-        <h2 className="text-lg font-semibold">Tổng quan ví</h2>
-        <dl className="grid gap-4 sm:grid-cols-3">
-          <div className="rounded-xl border border-stone-200 bg-white p-5">
-            <dt className="text-sm text-stone-500">Số dư khả dụng</dt>
-            <dd className="mt-1 text-xl font-bold">
-              {formatVnd(overview.availableBalance)}
-            </dd>
-            <p className="mt-1 text-xs text-stone-400">
-              Tổng các giao dịch đã ghi sổ
-            </p>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white p-5">
-            <dt className="text-sm text-stone-500">Tiền hoàn chờ duyệt</dt>
-            <dd className="mt-1 text-xl font-bold text-amber-700">
-              {formatVnd(overview.pendingCashback)}
-            </dd>
-            <p className="mt-1 text-xs text-stone-400">
-              Đơn đang chờ xác nhận, chưa vào ví
-            </p>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white p-5">
-            <dt className="text-sm text-stone-500">Đã rút về ngân hàng</dt>
-            <dd className="mt-1 text-xl font-bold text-stone-700">
-              {formatVnd(overview.totalPaidOut)}
-            </dd>
-            <p className="mt-1 text-xs text-stone-400">
-              Các lệnh rút đã chuyển khoản
-            </p>
-          </div>
-        </dl>
-      </section>
+      <WalletHero
+        availableBalance={overview.availableBalance}
+        pendingCashback={overview.pendingCashback}
+        totalPaidOut={overview.totalPaidOut}
+      />
 
-      <section className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">
-            Thống kê theo kỳ · {period.label}
-          </h2>
-          <div className="flex flex-wrap items-center gap-1 text-sm">
-            {RANGE_OPTIONS.map((option) => {
-              const active = option.value === range;
-              return (
-                <Link
-                  key={option.value}
-                  href={buildHref({
-                    range: option.value,
-                    date: period.dateParam,
-                    tab,
-                  })}
-                  className={`rounded-md px-3 py-1.5 font-medium ${
-                    active
-                      ? "bg-orange-100 text-orange-700"
-                      : "text-stone-600 hover:bg-stone-100"
-                  }`}
-                >
-                  {option.label}
-                </Link>
-              );
-            })}
-          </div>
+      <section className="card space-y-4 p-4 sm:p-5">
+        <div className="flex rounded-full border-[1.5px] border-line bg-cream p-1">
+          {RANGE_OPTIONS.map((option) => {
+            const active = option.value === range;
+            return (
+              <Link
+                key={option.value}
+                href={buildHref({
+                  range: option.value,
+                  date: period.dateParam,
+                  tab,
+                })}
+                aria-current={active ? "page" : undefined}
+                className={`flex min-h-[44px] flex-1 items-center justify-center rounded-full px-3 text-sm font-bold transition-colors ${
+                  active
+                    ? "border-[1.5px] border-line bg-paper text-brand shadow-[2px_2px_0_0_#4A2511]"
+                    : "text-ink-soft hover:text-ink"
+                }`}
+              >
+                {option.label}
+              </Link>
+            );
+          })}
         </div>
 
-        <div className="flex items-center justify-between gap-3 text-sm">
+        <div className="flex items-center justify-between gap-2 text-sm">
           <Link
             href={buildHref({ range, date: period.prevDate, tab })}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-medium text-stone-700 hover:bg-stone-50"
+            className="inline-flex min-h-[44px] items-center rounded-full border-[1.5px] border-line/30 bg-paper px-3.5 font-bold text-ink hover:bg-cream"
           >
             ← Kỳ trước
           </Link>
-          <span className="font-medium text-stone-700">{period.label}</span>
+          <span className="text-center text-sm font-extrabold text-ink">
+            {period.label}
+          </span>
           <Link
             href={buildHref({ range, date: period.nextDate, tab })}
-            className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 font-medium text-stone-700 hover:bg-stone-50"
+            className="inline-flex min-h-[44px] items-center rounded-full border-[1.5px] border-line/30 bg-paper px-3.5 font-bold text-ink hover:bg-cream"
           >
             Kỳ sau →
           </Link>
         </div>
 
-        <dl className="grid gap-4 sm:grid-cols-4">
-          <div className="rounded-xl border border-stone-200 bg-white p-4">
-            <dt className="text-xs text-stone-500">Tổng chi tiền hàng</dt>
-            <dd className="mt-1 text-lg font-bold">
-              {formatVnd(analytics.receipt.spent)}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white p-4">
-            <dt className="text-xs text-stone-500">Tổng tiền hoàn</dt>
-            <dd className="mt-1 text-lg font-bold text-green-700">
-              {formatVnd(analytics.receipt.cashback)}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white p-4">
-            <dt className="text-xs text-stone-500">Thực chi</dt>
-            <dd className="mt-1 text-lg font-bold text-orange-700">
-              {formatVnd(analytics.receipt.netSpent)}
-            </dd>
-          </div>
-          <div className="rounded-xl border border-stone-200 bg-white p-4">
-            <dt className="text-xs text-stone-500">Đơn trong kỳ</dt>
-            <dd className="mt-1 text-lg font-bold">
-              {analytics.receipt.orderCount}
-              {analytics.receipt.rejectedCount > 0 && (
-                <span className="ml-1 text-xs font-normal text-stone-500">
-                  ({analytics.receipt.rejectedCount} bị từ chối)
-                </span>
-              )}
-            </dd>
-          </div>
-        </dl>
+        <ReceiptCard
+          periodLabel={period.label}
+          rangeCaption={RANGE_CAPTIONS[range]}
+          spent={analytics.receipt.spent}
+          cashback={analytics.receipt.cashback}
+          netSpent={analytics.receipt.netSpent}
+          orderCount={analytics.receipt.orderCount}
+          rejectedCount={analytics.receipt.rejectedCount}
+        />
+      </section>
 
-        <div className="rounded-xl border border-stone-200 bg-white">
-          <h3 className="border-b border-stone-100 px-4 py-3 text-sm font-semibold">
-            {range === "day"
-              ? "Theo giờ"
-              : range === "month"
-                ? "Theo ngày"
-                : "Theo tháng"}
-          </h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
-              <thead className="bg-stone-50 text-xs text-stone-500">
-                <tr>
-                  <th className="px-4 py-2 font-medium">Thời gian</th>
-                  <th className="px-4 py-2 text-right font-medium">Chi tiền hàng</th>
-                  <th className="px-4 py-2 text-right font-medium">Tiền hoàn</th>
-                  <th className="px-4 py-2 text-right font-medium">Chờ duyệt</th>
-                  <th className="px-4 py-2 text-right font-medium">Đã duyệt</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-stone-100">
-                {analytics.series.map((point) => (
-                  <tr key={point.label}>
-                    <td className="px-4 py-2 font-medium text-stone-700">
-                      {point.label}
-                    </td>
-                    <td className="px-4 py-2 text-right">
-                      {formatVnd(point.spent)}
-                    </td>
-                    <td className="px-4 py-2 text-right text-green-700">
-                      {formatVnd(point.cashback)}
-                    </td>
-                    <td className="px-4 py-2 text-right text-amber-700">
-                      {formatVnd(point.pending)}
-                    </td>
-                    <td className="px-4 py-2 text-right">
-                      {formatVnd(point.approved)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <section className="card space-y-3 p-4 sm:p-5">
+        <div>
+          <h2 className="text-base font-extrabold text-ink">
+            Tiền hoàn đang ở đâu?
+          </h2>
+          <p className="text-xs text-ink-soft">
+            Theo đơn trong năm {yearPeriod.label.replace("Năm ", "")}
+          </p>
+        </div>
+        <StatusBreakdown rows={breakdownRows} />
+      </section>
+
+      <section className="card p-4 sm:p-5">
+        <MonthlyChart
+          points={monthlyPoints}
+          year={yearPeriod.anchor.year}
+        />
+      </section>
+
+      <section className="card space-y-3 p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-3">
+          <div>
+            <h2 className="text-base font-extrabold text-ink">
+              Thống kê theo kỳ · {period.label}
+            </h2>
+            <p className="text-xs text-ink-soft">
+              {range === "day"
+                ? "Theo giờ"
+                : range === "month"
+                  ? "Theo ngày"
+                  : "Theo tháng"}
+            </p>
           </div>
         </div>
+        <ul className="divide-y divide-line/10 text-sm">
+          {analytics.series.map((point) => (
+            <li key={point.label} className="space-y-1 py-2.5">
+              <div className="flex items-center justify-between gap-2">
+                <span className="font-bold text-ink">{point.label}</span>
+                <span className="text-xs font-bold text-[#166534]">
+                  Hoàn {formatVnd(point.cashback)}
+                </span>
+              </div>
+              <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-ink-soft">
+                <span>Chi {formatVnd(point.spent)}</span>
+                <span>Chờ duyệt {formatVnd(point.pending)}</span>
+                <span>Đã duyệt {formatVnd(point.approved)}</span>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </section>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-stone-200 bg-white">
-            <h3 className="border-b border-stone-100 px-4 py-3 text-sm font-semibold">
-              Theo sàn
-            </h3>
-            {analytics.platforms.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-stone-500">
-                Chưa có đơn trong kỳ.
-              </p>
-            ) : (
-              <ul className="divide-y divide-stone-100 text-sm">
-                {analytics.platforms.map((stat) => (
-                  <li
-                    key={stat.platform}
-                    className="flex items-center justify-between gap-2 px-4 py-2.5"
-                  >
-                    <span className="font-medium">
-                      {PLATFORM_LABELS[stat.platform]}
+      <section className="grid gap-4 sm:grid-cols-2">
+        <div className="card p-4">
+          <h3 className="text-sm font-extrabold text-ink">Theo sàn</h3>
+          {analytics.platforms.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-soft">Chưa có đơn trong kỳ.</p>
+          ) : (
+            <ul className="mt-2 divide-y divide-line/10 text-sm">
+              {analytics.platforms.map((stat) => (
+                <li
+                  key={stat.platform}
+                  className="flex items-center justify-between gap-2 py-2"
+                >
+                  <span className="font-bold text-ink">
+                    {PLATFORM_LABELS[stat.platform]}
+                  </span>
+                  <span className="text-right text-xs text-ink-soft">
+                    {stat.orderCount} đơn ·{" "}
+                    <span className="font-bold text-[#166534]">
+                      {formatVnd(stat.cashbackAmount)}
                     </span>
-                    <span className="text-right text-xs text-stone-500">
-                      {stat.orderCount} đơn ·{" "}
-                      <span className="font-medium text-green-700">
-                        {formatVnd(stat.cashbackAmount)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
-          <div className="rounded-xl border border-stone-200 bg-white">
-            <h3 className="border-b border-stone-100 px-4 py-3 text-sm font-semibold">
-              Top 5 shop ruột
-            </h3>
-            {analytics.topShops.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-stone-500">
-                Chưa có dữ liệu shop trong kỳ.
-              </p>
-            ) : (
-              <ol className="divide-y divide-stone-100 text-sm">
-                {analytics.topShops.map((shop, index) => (
-                  <li
-                    key={shop.shopName}
-                    className="flex items-center justify-between gap-2 px-4 py-2.5"
-                  >
-                    <span className="min-w-0 truncate font-medium">
-                      {index + 1}. {shop.shopName}
+        <div className="card p-4">
+          <h3 className="text-sm font-extrabold text-ink">Top 5 shop ruột</h3>
+          {analytics.topShops.length === 0 ? (
+            <p className="mt-3 text-sm text-ink-soft">
+              Chưa có dữ liệu shop trong kỳ.
+            </p>
+          ) : (
+            <ol className="mt-2 divide-y divide-line/10 text-sm">
+              {analytics.topShops.map((shop, index) => (
+                <li
+                  key={shop.shopName}
+                  className="flex items-center justify-between gap-2 py-2"
+                >
+                  <span className="min-w-0 truncate font-bold text-ink">
+                    {index + 1}. {shop.shopName}
+                  </span>
+                  <span className="shrink-0 text-xs text-ink-soft">
+                    {shop.orderCount} đơn ·{" "}
+                    <span className="font-bold text-[#166534]">
+                      {formatVnd(shop.cashbackAmount)}
                     </span>
-                    <span className="shrink-0 text-xs text-stone-500">
-                      {shop.orderCount} đơn ·{" "}
-                      <span className="font-medium text-green-700">
-                        {formatVnd(shop.cashbackAmount)}
-                      </span>
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          )}
         </div>
       </section>
 
+      <section className="card space-y-4 p-4 sm:p-5">
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold text-ink">
+            Hoàn tiền đúng cách
+          </h2>
+          <span className="pill border-[1.5px] border-line/25 bg-gold/70 text-ink">
+            5 việc trước khi bấm Đặt
+          </span>
+        </div>
+        <ol className="relative space-y-4">
+          {TIPS.map((tip, index) => (
+            <li key={tip.title} className="relative flex gap-3">
+              {index < TIPS.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className="absolute left-[15px] top-8 h-[calc(100%+0.25rem)] border-l-2 border-dotted border-line/30"
+                />
+              )}
+              <span className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[1.5px] border-line bg-paper text-xs font-black text-brand shadow-[2px_2px_0_0_#4A2511]">
+                {index + 1}
+              </span>
+              <div className="min-w-0">
+                <p className="text-sm font-extrabold text-ink">{tip.title}</p>
+                <p className="text-xs leading-relaxed text-ink-soft">
+                  {tip.body}
+                </p>
+              </div>
+            </li>
+          ))}
+        </ol>
+        <p className="rounded-2xl border-[1.5px] border-[#FCD34D] bg-[#FEF3C7] px-4 py-3 text-sm font-semibold leading-relaxed text-[#92400E]">
+          Vẫn áp được mã giảm giá, freeship và Shopee Xu như thường.
+        </p>
+      </section>
+
       <section className="space-y-3">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-lg font-semibold">Sổ thu chi</h2>
-          <div className="flex items-center gap-1 text-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-base font-extrabold text-ink">Sổ thu chi</h2>
+          <div className="flex rounded-full border-[1.5px] border-line bg-paper p-1">
             {TAB_OPTIONS.map((option) => {
               const active = option === tab;
               return (
@@ -360,10 +423,11 @@ export default async function TransactionsPage({
                     date: period.dateParam,
                     tab: option,
                   })}
-                  className={`rounded-md px-3 py-1.5 font-medium ${
+                  aria-current={active ? "page" : undefined}
+                  className={`flex min-h-[44px] items-center justify-center rounded-full px-3.5 text-sm font-bold transition-colors ${
                     active
-                      ? "bg-orange-100 text-orange-700"
-                      : "text-stone-600 hover:bg-stone-100"
+                      ? "bg-line text-cream"
+                      : "text-ink-soft hover:text-ink"
                   }`}
                 >
                   {WALLET_TAB_LABELS[option]}
@@ -374,18 +438,18 @@ export default async function TransactionsPage({
         </div>
 
         {transactions.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center text-stone-500">
+          <div className="rounded-2xl border-[1.5px] border-dashed border-line/30 bg-paper p-8 text-center text-sm text-ink-soft">
             <p>
               {tab === "all"
                 ? "Chưa có giao dịch nào."
                 : "Chưa có giao dịch nào trong mục này."}
             </p>
-            <p className="mt-1 text-sm">
-              Khi đơn hàng được duyệt, tiền hoàn sẽ được cộng vào ví và hiện ở đây.
-              Xem trạng thái tại{" "}
+            <p className="mt-1 text-xs">
+              Khi đơn hàng được duyệt, tiền hoàn sẽ được cộng vào ví và hiện ở
+              đây. Xem trạng thái tại{" "}
               <Link
                 href="/don-hang"
-                className="text-orange-600 underline hover:text-orange-700"
+                className="font-bold text-brand underline underline-offset-4"
               >
                 Đơn hàng
               </Link>
@@ -397,19 +461,16 @@ export default async function TransactionsPage({
             {transactions.map((tx) => {
               const isIncoming = tx.amount > 0;
               return (
-                <li
-                  key={tx.id}
-                  className="rounded-xl border border-stone-200 bg-white p-5"
-                >
+                <li key={tx.id} className="card p-4">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <p className="font-semibold">
+                      <p className="font-extrabold text-ink">
                         {WALLET_TRANSACTION_LABELS[tx.type]}
                       </p>
-                      <p className="text-xs text-stone-500">
+                      <p className="text-xs text-ink-soft">
                         {formatDateTime(tx.createdAt)}
                       </p>
-                      <p className="break-all font-mono text-xs text-stone-500">
+                      <p className="break-all font-mono text-xs text-ink-soft">
                         {tx.order
                           ? `${PLATFORM_LABELS[tx.order.platform]} · Mã đơn: ${tx.order.providerOrderId}`
                           : tx.withdrawal
@@ -419,8 +480,8 @@ export default async function TransactionsPage({
                     </div>
 
                     <p
-                      className={`text-lg font-bold ${
-                        isIncoming ? "text-green-700" : "text-stone-700"
+                      className={`text-lg font-extrabold tabular-nums ${
+                        isIncoming ? "text-[#166534]" : "text-ink"
                       }`}
                     >
                       {formatSignedVnd(tx.amount)}

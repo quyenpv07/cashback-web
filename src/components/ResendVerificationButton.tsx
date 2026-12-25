@@ -20,12 +20,19 @@ export function ResendVerificationButton({
 
   return (
     <div className="space-y-2">
-      <form action={formAction} className="flex flex-wrap items-end gap-2">
+      <form
+        action={formAction}
+        className={
+          withEmailInput
+            ? "flex flex-col gap-3 sm:flex-row sm:items-end"
+            : "flex flex-wrap items-end gap-2"
+        }
+      >
         {withEmailInput && (
-          <div>
+          <div className="w-full sm:flex-1">
             <label
               htmlFor="resend-email"
-              className="mb-1 block text-xs font-medium text-stone-600"
+              className="mb-1 block text-xs font-bold text-ink-soft"
             >
               Email đăng ký
             </label>
@@ -34,20 +41,20 @@ export function ResendVerificationButton({
               name="email"
               type="email"
               autoComplete="email"
-              className="rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+              className="field"
             />
           </div>
         )}
         <button
           type="submit"
           disabled={pending}
-          className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+          className="btn-secondary w-full text-sm sm:w-auto"
         >
           {pending ? "Đang gửi..." : "Gửi lại email xác thực"}
         </button>
       </form>
       {state.error && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm font-semibold text-red-700">
           {state.error}
         </p>
       )}
@@ -56,13 +63,18 @@ export function ResendVerificationButton({
           .flat()
           .filter((message): message is string => Boolean(message))
           .map((message) => (
-            <p key={message} role="alert" className="text-sm text-red-600">
+            <p key={message} role="alert" className="text-sm font-semibold text-red-700">
               {message}
             </p>
           ))}
-      {state.message && <p className="text-sm text-green-700">{state.message}</p>}
+      {state.message && (
+        <p className="text-sm font-semibold text-[#166534]">{state.message}</p>
+      )}
       {state.needsLogin && (
-        <Link href="/dang-nhap" className="text-sm text-orange-600 underline">
+        <Link
+          href="/dang-nhap"
+          className="inline-flex min-h-[44px] items-center text-sm font-bold text-brand underline underline-offset-4"
+        >
           Đăng nhập
         </Link>
       )}

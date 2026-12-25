@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
+import Link from "next/link";
+import { IconBell } from "@/components/icons";
 import { formatDateTime } from "@/lib/format";
-import {
-  NOTIFICATION_TYPE_LABELS,
-} from "@/lib/notifications";
+import { NOTIFICATION_TYPE_LABELS } from "@/lib/notifications";
 import { getDb } from "@/lib/prisma";
 import { requireUser } from "@/lib/session";
 import {
@@ -33,21 +33,20 @@ export default async function NotificationsPage() {
   ]);
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-5">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold">Thông báo</h1>
-          <p className="mt-1 text-stone-600">
+          <h1 className="text-2xl font-black tracking-tight text-ink">
+            Thông báo
+          </h1>
+          <p className="mt-1 text-sm text-ink-soft">
             Cập nhật về đơn hàng và yêu cầu rút tiền của bạn.
             {unreadCount > 0 ? ` Có ${unreadCount} thông báo chưa đọc.` : ""}
           </p>
         </div>
         {unreadCount > 0 && (
           <form action={markAllNotificationsReadAction}>
-            <button
-              type="submit"
-              className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-sm font-semibold text-stone-700 hover:bg-stone-50"
-            >
+            <button type="submit" className="btn-secondary w-full text-sm sm:w-auto">
               Đọc tất cả
             </button>
           </form>
@@ -55,7 +54,10 @@ export default async function NotificationsPage() {
       </div>
 
       {notifications.length === 0 ? (
-        <div className="rounded-xl border border-dashed border-stone-300 bg-white p-10 text-center text-stone-500">
+        <div className="rounded-2xl border-[1.5px] border-dashed border-line/30 bg-paper p-8 text-center text-sm text-ink-soft">
+          <span className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-full border-[1.5px] border-line bg-gold/70 text-ink">
+            <IconBell className="h-5 w-5" />
+          </span>
           Chưa có thông báo nào.
         </div>
       ) : (
@@ -65,47 +67,46 @@ export default async function NotificationsPage() {
             return (
               <li
                 key={notification.id}
-                className={`rounded-xl border p-5 ${
-                  unread
-                    ? "border-orange-200 bg-orange-50/40"
-                    : "border-stone-200 bg-white"
+                className={`card space-y-3 p-4 ${
+                  unread ? "!bg-[#FFF4E5]" : ""
                 }`}
               >
-                <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div className="min-w-0 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      {unread && (
-                        <span
-                          className="h-2 w-2 rounded-full bg-orange-500"
-                          aria-label="Chưa đọc"
-                        />
-                      )}
-                      <span className="text-xs font-medium text-stone-500">
-                        {NOTIFICATION_TYPE_LABELS[notification.type] ??
-                          notification.type}
-                      </span>
-                    </div>
-                    <p
-                      className={`text-sm ${
-                        unread ? "font-semibold text-stone-900" : "font-medium text-stone-700"
-                      }`}
-                    >
-                      {notification.title}
-                    </p>
-                    <p className="text-sm text-stone-600">{notification.body}</p>
-                    <p className="text-xs text-stone-400">
-                      {formatDateTime(notification.createdAt)}
-                    </p>
-                    {notification.href && (
-                      <a
-                        href={notification.href}
-                        className="inline-block text-sm text-orange-600 underline hover:text-orange-700"
-                      >
-                        Xem chi tiết
-                      </a>
+                <div className="min-w-0 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {unread && (
+                      <span
+                        className="h-2.5 w-2.5 rounded-full bg-brand"
+                        aria-label="Chưa đọc"
+                      />
                     )}
+                    <span className="text-xs font-bold text-ink-soft">
+                      {NOTIFICATION_TYPE_LABELS[notification.type] ??
+                        notification.type}
+                    </span>
                   </div>
-
+                  <p
+                    className={`text-sm ${
+                      unread
+                        ? "font-extrabold text-ink"
+                        : "font-bold text-ink"
+                    }`}
+                  >
+                    {notification.title}
+                  </p>
+                  <p className="text-sm text-ink-soft">{notification.body}</p>
+                  <p className="text-xs text-ink-soft">
+                    {formatDateTime(notification.createdAt)}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  {notification.href && (
+                    <Link
+                      href={notification.href}
+                      className="btn-secondary !min-h-[44px] !px-4 text-xs"
+                    >
+                      Xem chi tiết
+                    </Link>
+                  )}
                   {unread && (
                     <form action={markNotificationReadAction}>
                       <input
@@ -115,7 +116,7 @@ export default async function NotificationsPage() {
                       />
                       <button
                         type="submit"
-                        className="rounded-lg border border-stone-300 bg-white px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-stone-50"
+                        className="btn-secondary !min-h-[44px] !px-4 text-xs"
                       >
                         Đánh dấu đã đọc
                       </button>

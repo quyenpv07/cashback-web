@@ -22,10 +22,7 @@ export function RegisterForm({ betaInviteRequired = false }: RegisterFormProps) 
   return (
     <form action={formAction} className="space-y-4" noValidate>
       {state.error && (
-        <p
-          role="alert"
-          className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <p role="alert" className="alert-error">
           {state.error}
         </p>
       )}
@@ -65,20 +62,20 @@ export function RegisterForm({ betaInviteRequired = false }: RegisterFormProps) 
       )}
 
       <div>
-        <label className="flex items-start gap-2 text-sm text-stone-700">
+        <label className="flex items-start gap-2.5 text-sm text-ink">
           <input
             type="checkbox"
             name="termsAccepted"
             required
             aria-invalid={state.fieldErrors?.termsAccepted ? true : undefined}
-            className="mt-0.5 h-4 w-4 rounded border-stone-300 accent-orange-600"
+            className="mt-1 h-5 w-5 shrink-0 rounded border-line/40 accent-brand"
           />
           <span>
             Tôi đã đọc và đồng ý với{" "}
             <Link
               href={TERMS_PATH}
               target="_blank"
-              className="text-orange-600 underline hover:text-orange-700"
+              className="font-bold text-brand underline underline-offset-4"
             >
               Điều khoản sử dụng
             </Link>{" "}
@@ -86,7 +83,7 @@ export function RegisterForm({ betaInviteRequired = false }: RegisterFormProps) 
             <Link
               href={PRIVACY_PATH}
               target="_blank"
-              className="text-orange-600 underline hover:text-orange-700"
+              className="font-bold text-brand underline underline-offset-4"
             >
               Chính sách bảo mật
             </Link>
@@ -94,23 +91,22 @@ export function RegisterForm({ betaInviteRequired = false }: RegisterFormProps) 
           </span>
         </label>
         {state.fieldErrors?.termsAccepted?.map((message) => (
-          <p key={message} className="mt-1 text-sm text-red-600">
+          <p key={message} className="mt-1 text-sm font-semibold text-red-700">
             {message}
           </p>
         ))}
       </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-orange-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-orange-700 disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary w-full">
         {pending ? "Đang tạo tài khoản..." : "Đăng ký"}
       </button>
 
-      <p className="text-center text-sm text-stone-500">
+      <p className="text-center text-sm text-ink-soft">
         Đã có tài khoản?{" "}
-        <Link href="/dang-nhap" className="text-orange-600 hover:underline">
+        <Link
+          href="/dang-nhap"
+          className="inline-flex min-h-[44px] items-center font-bold text-brand underline-offset-4 hover:underline"
+        >
           Đăng nhập
         </Link>
       </p>
@@ -135,7 +131,7 @@ function Field({
 }) {
   return (
     <div>
-      <label htmlFor={name} className="mb-1 block text-sm font-medium">
+      <label htmlFor={name} className="mb-1 block text-sm font-bold text-ink">
         {label}
       </label>
       <input
@@ -144,11 +140,11 @@ function Field({
         type={type}
         autoComplete={autoComplete}
         aria-invalid={errors ? true : undefined}
-        className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+        className="field"
       />
-      {hint && !errors && <p className="mt-1 text-xs text-stone-400">{hint}</p>}
+      {hint && !errors && <p className="mt-1 text-xs text-ink-soft">{hint}</p>}
       {errors?.map((message) => (
-        <p key={message} className="mt-1 text-sm text-red-600">
+        <p key={message} className="mt-1 text-sm font-semibold text-red-700">
           {message}
         </p>
       ))}

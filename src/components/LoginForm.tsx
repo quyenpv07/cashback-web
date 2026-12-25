@@ -13,16 +13,16 @@ export function LoginForm() {
   return (
     <form action={formAction} className="space-y-4" noValidate>
       {state.error && (
-        <p
-          role="alert"
-          className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700"
-        >
+        <p role="alert" className="alert-error">
           {state.error}
         </p>
       )}
 
       <div>
-        <label htmlFor="email" className="mb-1 block text-sm font-medium">
+        <label
+          htmlFor="email"
+          className="mb-1 block text-sm font-bold text-ink"
+        >
           Email
         </label>
         <input
@@ -31,17 +31,20 @@ export function LoginForm() {
           type="email"
           autoComplete="email"
           aria-invalid={state.fieldErrors?.email ? true : undefined}
-          className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+          className="field"
         />
         {state.fieldErrors?.email?.map((message) => (
-          <p key={message} className="mt-1 text-sm text-red-600">
+          <p key={message} className="mt-1 text-sm font-semibold text-red-700">
             {message}
           </p>
         ))}
       </div>
 
       <div>
-        <label htmlFor="password" className="mb-1 block text-sm font-medium">
+        <label
+          htmlFor="password"
+          className="mb-1 block text-sm font-bold text-ink"
+        >
           Mật khẩu
         </label>
         <input
@@ -50,31 +53,33 @@ export function LoginForm() {
           type="password"
           autoComplete="current-password"
           aria-invalid={state.fieldErrors?.password ? true : undefined}
-          className="w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+          className="field"
         />
         {state.fieldErrors?.password?.map((message) => (
-          <p key={message} className="mt-1 text-sm text-red-600">
+          <p key={message} className="mt-1 text-sm font-semibold text-red-700">
             {message}
           </p>
         ))}
       </div>
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="w-full rounded-lg bg-orange-600 px-6 py-3 font-semibold text-white transition-colors hover:bg-orange-700 disabled:opacity-60"
-      >
+      <button type="submit" disabled={pending} className="btn-primary w-full">
         {pending ? "Đang đăng nhập..." : "Đăng nhập"}
       </button>
 
-      <p className="text-center text-sm text-stone-500">
+      <p className="text-center text-sm text-ink-soft">
         Chưa có tài khoản?{" "}
-        <Link href="/dang-ky" className="text-orange-600 hover:underline">
+        <Link
+          href="/dang-ky"
+          className="inline-flex min-h-[44px] items-center font-bold text-brand underline-offset-4 hover:underline"
+        >
           Đăng ký
         </Link>
       </p>
-      <p className="text-center text-sm text-stone-500">
-        <Link href="/quen-mat-khau" className="text-orange-600 hover:underline">
+      <p className="text-center text-sm">
+        <Link
+          href="/quen-mat-khau"
+          className="inline-flex min-h-[44px] items-center font-bold text-brand underline-offset-4 hover:underline"
+        >
           Quên mật khẩu?
         </Link>
       </p>

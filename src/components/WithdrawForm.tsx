@@ -83,9 +83,7 @@ export function WithdrawForm({
     <div className="space-y-4">
       {savedAccounts.length > 0 && (
         <div className="space-y-2">
-          <p className="text-sm font-medium text-stone-700">
-            Tài khoản đã lưu
-          </p>
+          <p className="text-sm font-bold text-ink">Tài khoản đã lưu</p>
           <div className="flex flex-wrap gap-2">
             {savedAccounts.map((account) => {
               const bank = findBank(account.bankCode);
@@ -97,17 +95,17 @@ export function WithdrawForm({
                   key={account.id}
                   type="button"
                   onClick={() => applySavedAccount(account)}
-                  className={`rounded-lg border px-3 py-1.5 text-left text-xs transition-colors ${
+                  className={`min-h-[44px] rounded-2xl border-[1.5px] px-3 py-2 text-left text-xs transition-colors ${
                     selected
-                      ? "border-orange-400 bg-orange-50 text-orange-800"
-                      : "border-stone-300 bg-white text-stone-700 hover:bg-stone-50"
+                      ? "border-brand bg-[#FFE9D6] text-ink"
+                      : "border-line/25 bg-paper text-ink hover:bg-cream"
                   }`}
                 >
-                  <span className="block font-semibold">
+                  <span className="block font-extrabold">
                     {bank?.shortName ?? account.bankCode}
                     {account.isDefault ? " · Mặc định" : ""}
                   </span>
-                  <span className="block font-mono">
+                  <span className="block break-all font-mono">
                     {account.bankAccount} · {account.accountName}
                   </span>
                 </button>
@@ -117,15 +115,11 @@ export function WithdrawForm({
         </div>
       )}
 
-      <form
-        action={formAction}
-        onSubmit={handleSubmit}
-        className="space-y-4"
-      >
+      <form action={formAction} onSubmit={handleSubmit} className="space-y-4">
         <div>
           <label
             htmlFor="withdraw-amount"
-            className="block text-sm font-medium text-stone-700"
+            className="mb-1 block text-sm font-bold text-ink"
           >
             Số tiền rút (₫)
           </label>
@@ -139,9 +133,9 @@ export function WithdrawForm({
             step={1}
             placeholder={`Tối thiểu ${formatVnd(minAmount)}`}
             disabled={!canWithdraw}
-            className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 disabled:bg-stone-100"
+            className="field"
           />
-          <p className="mt-1 text-xs text-stone-500">
+          <p className="mt-1 text-xs text-ink-soft">
             Số dư khả dụng: {formatVnd(balance)} · Mức rút tối thiểu:{" "}
             {formatVnd(minAmount)}
           </p>
@@ -150,7 +144,7 @@ export function WithdrawForm({
         <div>
           <label
             htmlFor="withdraw-bank"
-            className="block text-sm font-medium text-stone-700"
+            className="mb-1 block text-sm font-bold text-ink"
           >
             Ngân hàng
           </label>
@@ -161,7 +155,7 @@ export function WithdrawForm({
             onChange={(event) => setBankCode(event.target.value)}
             required
             disabled={!canWithdraw}
-            className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 disabled:bg-stone-100"
+            className="field"
           >
             <option value="" disabled>
               Chọn ngân hàng
@@ -178,7 +172,7 @@ export function WithdrawForm({
           <div>
             <label
               htmlFor="withdraw-account"
-              className="block text-sm font-medium text-stone-700"
+              className="mb-1 block text-sm font-bold text-ink"
             >
               Số tài khoản
             </label>
@@ -193,13 +187,13 @@ export function WithdrawForm({
               onChange={(event) => setBankAccount(event.target.value)}
               disabled={!canWithdraw}
               placeholder="Ví dụ: 0123456789"
-              className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 disabled:bg-stone-100"
+              className="field"
             />
           </div>
           <div>
             <label
               htmlFor="withdraw-name"
-              className="block text-sm font-medium text-stone-700"
+              className="mb-1 block text-sm font-bold text-ink"
             >
               Tên chủ tài khoản
             </label>
@@ -212,7 +206,7 @@ export function WithdrawForm({
               onChange={(event) => setAccountName(event.target.value)}
               disabled={!canWithdraw}
               placeholder="NGUYEN VAN A"
-              className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 uppercase outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200 disabled:bg-stone-100"
+              className="field uppercase"
             />
           </div>
         </div>
@@ -220,26 +214,26 @@ export function WithdrawForm({
         <button
           type="submit"
           disabled={pending || !canWithdraw}
-          className="rounded-lg bg-orange-600 px-5 py-2.5 font-semibold text-white transition-colors hover:bg-orange-700 disabled:opacity-60"
+          className="btn-primary w-full"
         >
           {pending ? "Đang gửi..." : "Gửi yêu cầu rút tiền"}
         </button>
       </form>
 
       {!canWithdraw && (
-        <p className="text-sm text-stone-500">
+        <p className="text-sm text-ink-soft">
           Bạn cần có ít nhất {formatVnd(minAmount)} trong ví để gửi yêu cầu rút.
         </p>
       )}
 
       {clientError && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="alert-error">
           {clientError}
         </p>
       )}
 
       {!clientError && state.error && (
-        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-700">
+        <p role="alert" className="alert-error">
           {state.error}
           {state.needsLogin && (
             <>
@@ -253,7 +247,7 @@ export function WithdrawForm({
       )}
 
       {!clientError && state.fieldErrors && (
-        <ul role="alert" className="space-y-1 text-sm text-red-600">
+        <ul role="alert" className="space-y-1 text-sm font-semibold text-red-700">
           {Object.values(state.fieldErrors)
             .flat()
             .filter((message): message is string => Boolean(message))
@@ -264,29 +258,29 @@ export function WithdrawForm({
       )}
 
       {!clientError && state.withdrawal && (
-        <p className="rounded-lg bg-green-50 px-4 py-3 text-sm text-green-900">
+        <p className="alert-success">
           Đã gửi yêu cầu rút {formatVnd(state.withdrawal.amount)}. Yêu cầu đang
           chờ duyệt, mã QR chuyển khoản ở danh sách bên dưới.
         </p>
       )}
 
-      <details className="rounded-lg border border-stone-200 bg-stone-50 p-4">
-        <summary className="cursor-pointer text-sm font-medium text-stone-700">
+      <details className="rounded-2xl border-[1.5px] border-line/20 bg-cream/70 p-4">
+        <summary className="flex min-h-[44px] cursor-pointer items-center text-sm font-bold text-ink">
           Lưu tài khoản ngân hàng để điền nhanh
         </summary>
-        <form action={saveFormAction} className="mt-4 space-y-3">
+        <form action={saveFormAction} className="mt-3 space-y-3">
           {savedState.error && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="alert-error">
               {savedState.error}
             </p>
           )}
           {savedState.saved && (
-            <p className="text-sm text-green-700">
+            <p className="text-sm font-semibold text-[#166534]">
               Đã lưu tài khoản ngân hàng.
             </p>
           )}
           {savedState.fieldErrors && (
-            <ul role="alert" className="space-y-1 text-sm text-red-600">
+            <ul role="alert" className="space-y-1 text-sm font-semibold text-red-700">
               {Object.values(savedState.fieldErrors)
                 .flat()
                 .filter((message): message is string => Boolean(message))
@@ -298,7 +292,7 @@ export function WithdrawForm({
           <div>
             <label
               htmlFor="save-bank"
-              className="block text-sm font-medium text-stone-700"
+              className="mb-1 block text-sm font-bold text-ink"
             >
               Ngân hàng
             </label>
@@ -307,7 +301,7 @@ export function WithdrawForm({
               name="bankCode"
               defaultValue=""
               required
-              className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+              className="field"
             >
               <option value="" disabled>
                 Chọn ngân hàng
@@ -323,7 +317,7 @@ export function WithdrawForm({
             <div>
               <label
                 htmlFor="save-account"
-                className="block text-sm font-medium text-stone-700"
+                className="mb-1 block text-sm font-bold text-ink"
               >
                 Số tài khoản
               </label>
@@ -334,13 +328,13 @@ export function WithdrawForm({
                 inputMode="numeric"
                 pattern="\d{6,19}"
                 required
-                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                className="field"
               />
             </div>
             <div>
               <label
                 htmlFor="save-name"
-                className="block text-sm font-medium text-stone-700"
+                className="mb-1 block text-sm font-bold text-ink"
               >
                 Tên chủ tài khoản
               </label>
@@ -350,22 +344,22 @@ export function WithdrawForm({
                 type="text"
                 required
                 placeholder="NGUYEN VAN A"
-                className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-4 py-2.5 uppercase outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-200"
+                className="field uppercase"
               />
             </div>
           </div>
-          <label className="flex items-center gap-2 text-sm text-stone-700">
+          <label className="flex min-h-[44px] items-center gap-2 text-sm font-medium text-ink">
             <input
               type="checkbox"
               name="isDefault"
-              className="h-4 w-4 rounded border-stone-300 accent-orange-600"
+              className="h-5 w-5 rounded border-line/40 accent-brand"
             />
             Đặt làm tài khoản mặc định
           </label>
           <button
             type="submit"
             disabled={savePending}
-            className="rounded-lg border border-stone-300 bg-white px-4 py-2 text-sm font-semibold text-stone-700 hover:bg-stone-50 disabled:opacity-60"
+            className="btn-secondary w-full text-sm"
           >
             {savePending ? "Đang lưu..." : "Lưu tài khoản"}
           </button>

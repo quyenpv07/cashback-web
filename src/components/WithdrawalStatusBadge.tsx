@@ -7,9 +7,9 @@ export const WITHDRAWAL_STATUS_LABELS: Record<WithdrawalStatus, string> = {
 };
 
 const WITHDRAWAL_STATUS_STYLES: Record<WithdrawalStatus, string> = {
-  PENDING: "bg-amber-100 text-amber-800",
-  PAID: "bg-green-100 text-green-800",
-  REJECTED: "bg-red-100 text-red-700",
+  PENDING: "bg-[#FEF3C7] text-[#92400E]",
+  PAID: "bg-[#DCFCE7] text-[#166534]",
+  REJECTED: "bg-[#FEE2E2] text-[#B91C1C]",
 };
 
 export function WithdrawalStatusBadge({
@@ -19,7 +19,7 @@ export function WithdrawalStatusBadge({
 }) {
   return (
     <span
-      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium ${WITHDRAWAL_STATUS_STYLES[status]}`}
+      className={`inline-flex whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold ${WITHDRAWAL_STATUS_STYLES[status]}`}
     >
       {WITHDRAWAL_STATUS_LABELS[status]}
     </span>

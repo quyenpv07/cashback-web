@@ -10,15 +10,17 @@ export const instant = false;
 
 export default function ForgotPasswordPage() {
   return (
-    <div className="mx-auto max-w-sm space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Quên mật khẩu</h1>
-        <p className="mt-1 text-stone-600">
+    <div className="mx-auto max-w-sm space-y-5">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-black tracking-tight text-ink">
+          Quên mật khẩu
+        </h1>
+        <p className="text-sm text-ink-soft">
           Nhập email đăng ký, chúng tôi sẽ gửi liên kết đặt lại mật khẩu (hiệu
           lực 30 phút).
         </p>
       </div>
-      <div className="rounded-xl border border-stone-200 bg-white p-6">
+      <div className="card p-5 sm:p-6">
         <ForgotPasswordForm />
       </div>
     </div>

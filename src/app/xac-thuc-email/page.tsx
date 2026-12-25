@@ -20,34 +20,37 @@ export default async function VerifyEmailPage({
   const token = (Array.isArray(raw) ? raw[0] : raw)?.trim() ?? "";
 
   return (
-    <div className="mx-auto max-w-md space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">Xác thực email</h1>
-        <p className="mt-1 text-stone-600">
+    <div className="mx-auto max-w-md space-y-5">
+      <div className="space-y-2">
+        <h1 className="text-2xl font-black tracking-tight text-ink">
+          Xác thực email
+        </h1>
+        <p className="text-sm text-ink-soft">
           Xác thực email để có thể gửi yêu cầu rút tiền.
         </p>
       </div>
 
-      <div className="space-y-4 rounded-xl border border-stone-200 bg-white p-6">
+      <div className="card space-y-4 p-5 sm:p-6">
         {token ? (
           <VerifyEmailClient token={token} />
         ) : (
-          <p role="alert" className="text-sm text-red-700">
+          <p role="alert" className="alert-error">
             Liên kết xác thực không hợp lệ.
           </p>
         )}
       </div>
 
-      <div className="space-y-3 rounded-xl border border-stone-200 bg-white p-6">
-        <p className="text-sm font-medium text-stone-700">
+      <div className="card space-y-3 p-5 sm:p-6">
+        <p className="text-sm font-bold text-ink">
           Không nhận được email? Nhập email đăng ký để gửi lại liên kết.
         </p>
         <ResendVerificationButton withEmailInput />
-        <p className="text-sm text-stone-500">
-          <Link href="/dang-nhap" className="text-orange-600 underline">
-            Quay lại đăng nhập
-          </Link>
-        </p>
+        <Link
+          href="/dang-nhap"
+          className="inline-flex min-h-[44px] items-center text-sm font-bold text-brand underline underline-offset-4"
+        >
+          Quay lại đăng nhập
+        </Link>
       </div>
     </div>
   );

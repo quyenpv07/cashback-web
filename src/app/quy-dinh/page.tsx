@@ -39,10 +39,10 @@ const ineligibleConditions = [
 
 export default function RulesPage() {
   return (
-    <div className="space-y-8">
+    <div className="space-y-6">
       <header className="space-y-2">
-        <h1 className="text-2xl font-bold">Quy định</h1>
-        <p className="text-stone-600">
+        <h1 className="text-2xl font-black tracking-tight text-ink">Quy định</h1>
+        <p className="text-sm text-ink-soft">
           Tỷ lệ hoàn tiền, điều kiện nhận hoàn tiền và quy định rút tiền. Nội
           dung là bản nháp và sẽ được cập nhật trước khi mở cho người dùng thật.
         </p>
@@ -50,10 +50,10 @@ export default function RulesPage() {
 
       <section aria-labelledby="rate-table-heading" className="space-y-3">
         <div className="space-y-1">
-          <h2 id="rate-table-heading" className="text-lg font-semibold">
+          <h2 id="rate-table-heading" className="text-base font-extrabold text-ink">
             Bảng tỷ lệ hoàn tiền Shopee theo ngành hàng
           </h2>
-          <p className="text-sm text-stone-600">
+          <p className="text-sm text-ink-soft">
             Tỷ lệ thực tế có thể thay đổi theo từng sản phẩm và shop. Tiền hoàn
             bằng {CASHBACK_PERCENT} hoa hồng Shopee trả cho đơn hợp lệ, làm
             tròn xuống đến nghìn đồng. Số tiền hoàn ước tính hiển thị khi bạn
@@ -61,79 +61,113 @@ export default function RulesPage() {
           </p>
         </div>
 
-        <div className="overflow-x-auto rounded-xl border border-stone-200 bg-white">
-          <table className="w-full min-w-[640px] text-left text-sm">
+        {/* Điện thoại: thẻ xếp dọc, không cần cuộn ngang. */}
+        <ul className="space-y-3 md:hidden">
+          {SHOPEE_CASHBACK_RATES.map((rate) => (
+            <li key={rate.id} className="card space-y-2 p-4 text-sm">
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-extrabold text-ink">{rate.category}</p>
+                <span className="pill shrink-0 border-[1.5px] border-line/20 bg-gold/70 text-ink">
+                  {rate.rateRange}
+                </span>
+              </div>
+              <dl className="dashed-divider grid grid-cols-2 gap-2 pt-2 text-xs">
+                <div>
+                  <dt className="text-ink-soft">Tối đa mỗi đơn</dt>
+                  <dd className="font-bold text-ink">
+                    {rate.maxCapPerOrder === null
+                      ? "Không giới hạn"
+                      : formatVnd(rate.maxCapPerOrder)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-ink-soft">Thời gian dự kiến</dt>
+                  <dd className="font-bold text-ink">{rate.estimatedDays}</dd>
+                </div>
+              </dl>
+              {rate.notes && (
+                <p className="text-xs leading-relaxed text-ink-soft">
+                  {rate.notes}
+                </p>
+              )}
+            </li>
+          ))}
+        </ul>
+
+        {/* Máy tính bảng / máy tính: bảng đầy đủ. */}
+        <div className="card hidden overflow-hidden md:block">
+          <table className="w-full text-left text-sm">
             <caption className="sr-only">
               Bảng tỷ lệ hoàn tiền Shopee theo ngành hàng
             </caption>
-            <thead className="border-b border-stone-200 bg-stone-50 text-xs uppercase text-stone-500">
+            <thead className="border-b-[1.5px] border-line/20 bg-cream text-xs uppercase text-ink-soft">
               <tr>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-bold">
                   Ngành hàng
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-bold">
                   Tỷ lệ hoàn tiền
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-bold">
                   Tối đa mỗi đơn
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-bold">
                   Thời gian dự kiến
                 </th>
-                <th scope="col" className="px-4 py-3 font-semibold">
+                <th scope="col" className="px-4 py-3 font-bold">
                   Ghi chú
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-stone-100">
+            <tbody className="divide-y divide-line/10">
               {SHOPEE_CASHBACK_RATES.map((rate) => (
                 <tr key={rate.id}>
-                  <th scope="row" className="px-4 py-3 font-medium text-stone-800">
+                  <th scope="row" className="px-4 py-3 font-bold text-ink">
                     {rate.category}
                   </th>
-                  <td className="whitespace-nowrap px-4 py-3 font-semibold text-orange-700">
+                  <td className="whitespace-nowrap px-4 py-3 font-extrabold text-brand">
                     {rate.rateRange}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3 text-ink">
                     {rate.maxCapPerOrder === null
                       ? "Không giới hạn"
                       : formatVnd(rate.maxCapPerOrder)}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-3">
+                  <td className="whitespace-nowrap px-4 py-3 text-ink">
                     {rate.estimatedDays}
                   </td>
-                  <td className="px-4 py-3 text-stone-600">{rate.notes}</td>
+                  <td className="px-4 py-3 text-ink-soft">{rate.notes}</td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <p className="text-xs text-stone-500">
+        <p className="text-xs text-ink-soft">
           Tỷ lệ và mức hoàn tối đa mang tính tham khảo; số tiền hoàn cuối cùng
           theo hoa hồng Shopee thực tế thanh toán cho đơn hàng.
         </p>
       </section>
 
-      <section aria-labelledby="order-conditions-heading" className="space-y-4">
-        <h2 id="order-conditions-heading" className="text-lg font-semibold">
+      <section aria-labelledby="order-conditions-heading" className="space-y-3">
+        <h2 id="order-conditions-heading" className="text-base font-extrabold text-ink">
           Điều kiện đơn hàng được hoàn tiền
         </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="rounded-xl border border-green-200 bg-white p-5">
-            <h3 className="font-semibold text-green-800">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="rounded-2xl border-[1.5px] border-[#86EFAC] bg-[#F0FDF4] p-4">
+            <h3 className="font-extrabold text-[#166534]">
               Đơn hợp lệ được hoàn tiền
             </h3>
-            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-stone-600">
+            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-ink">
               {eligibleConditions.map((condition) => (
                 <li key={condition}>{condition}</li>
               ))}
             </ul>
           </div>
-          <div className="rounded-xl border border-red-200 bg-white p-5">
-            <h3 className="font-semibold text-red-800">
+          <div className="rounded-2xl border-[1.5px] border-[#FCA5A5] bg-[#FEF2F2] p-4">
+            <h3 className="font-extrabold text-[#991B1B]">
               Đơn không được hoàn tiền
             </h3>
-            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-stone-600">
+            <ul className="mt-2 list-disc space-y-2 pl-5 text-sm text-ink">
               {ineligibleConditions.map((condition) => (
                 <li key={condition}>{condition}</li>
               ))}
@@ -142,15 +176,15 @@ export default function RulesPage() {
         </div>
       </section>
 
-      <section aria-labelledby="withdrawal-rules-heading" className="space-y-4">
-        <h2 id="withdrawal-rules-heading" className="text-lg font-semibold">
+      <section aria-labelledby="withdrawal-rules-heading" className="space-y-3">
+        <h2 id="withdrawal-rules-heading" className="text-base font-extrabold text-ink">
           Quy định rút tiền
         </h2>
-        <div className="rounded-xl border border-stone-200 bg-white p-5">
-          <ul className="list-disc space-y-2 pl-5 text-sm text-stone-600">
+        <div className="card p-4 sm:p-5">
+          <ul className="list-disc space-y-2 pl-5 text-sm text-ink-soft">
             <li>
               Mức rút tối thiểu là{" "}
-              <strong className="text-stone-800">
+              <strong className="text-ink">
                 {formatVnd(MIN_WITHDRAWAL_AMOUNT)}
               </strong>{" "}
               cho mỗi yêu cầu.
@@ -162,14 +196,14 @@ export default function RulesPage() {
             </li>
             <li>
               Mỗi lúc chỉ có một yêu cầu rút tiền chờ duyệt và tối đa{" "}
-              <strong className="text-stone-800">
+              <strong className="text-ink">
                 {MAX_WITHDRAWALS_PER_DAY}
               </strong>{" "}
               yêu cầu trong 24 giờ.
             </li>
             <li>
               Tài khoản mới cần đủ{" "}
-              <strong className="text-stone-800">
+              <strong className="text-ink">
                 {MIN_ACCOUNT_AGE_HOURS} giờ
               </strong>{" "}
               tuổi mới được gửi yêu cầu rút tiền.
@@ -178,8 +212,8 @@ export default function RulesPage() {
               {EMAIL_VERIFICATION_REQUIRED_FOR_WITHDRAWAL ? (
                 <>
                   Bạn cần{" "}
-                  <strong className="text-stone-800">xác thực email</strong>{" "}
-                  trước khi rút tiền.
+                  <strong className="text-ink">xác thực email</strong> trước khi
+                  rút tiền.
                 </>
               ) : (
                 <>Nên xác thực email để bảo vệ tài khoản.</>
@@ -187,7 +221,7 @@ export default function RulesPage() {
             </li>
             <li>
               Sau khi đổi hoặc đặt lại mật khẩu, chức năng rút tiền tạm khóa{" "}
-              <strong className="text-stone-800">
+              <strong className="text-ink">
                 {PASSWORD_CHANGE_COOLDOWN_HOURS} giờ
               </strong>{" "}
               để bảo vệ tài khoản.
@@ -200,11 +234,11 @@ export default function RulesPage() {
       </section>
 
       <section aria-labelledby="anti-fraud-heading" className="space-y-3">
-        <h2 id="anti-fraud-heading" className="text-lg font-semibold">
+        <h2 id="anti-fraud-heading" className="text-base font-extrabold text-ink">
           Chống gian lận và bảo mật tài khoản
         </h2>
-        <div className="rounded-xl border border-stone-200 bg-white p-5">
-          <ul className="list-disc space-y-2 pl-5 text-sm text-stone-600">
+        <div className="card p-4 sm:p-5">
+          <ul className="list-disc space-y-2 pl-5 text-sm text-ink-soft">
             <li>
               Mỗi người dùng một tài khoản và một tài khoản ngân hàng chính chủ.
             </li>
