@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Thư mục nháp scrollcraft (đã gitignore).
+    "scrollcraft/**",
   ]),
 ]);
 

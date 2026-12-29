@@ -22,7 +22,7 @@ import {
 import {
   deleteBankAccountAction,
   setDefaultBankAccountAction,
-} from "../withdraw-actions";
+} from "@/app/withdraw-actions";
 
 export const metadata: Metadata = {
   title: "Rút tiền",

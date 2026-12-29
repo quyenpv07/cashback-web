@@ -8,7 +8,7 @@ import { requireUser } from "@/lib/session";
 import {
   markAllNotificationsReadAction,
   markNotificationReadAction,
-} from "../notification-actions";
+} from "@/app/notification-actions";
 
 export const metadata: Metadata = {
   title: "Thông báo",

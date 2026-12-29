@@ -48,3 +48,6 @@ next-env.d.ts
 
 # bản sao lưu database (có thể chứa dữ liệu người dùng)
 /backups/
+
+# Thư mục nháp scrollcraft (không đẩy lên GitHub)
+/scrollcraft/

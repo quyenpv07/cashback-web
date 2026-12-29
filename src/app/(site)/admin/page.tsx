@@ -18,7 +18,7 @@ import {
   resolveFraudAlertAction,
   reviewOrderAction,
   reviewWithdrawalAction,
-} from "../admin-actions";
+} from "@/app/admin-actions";
 
 export const metadata: Metadata = {
   title: "Quản trị",
